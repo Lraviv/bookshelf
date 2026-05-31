@@ -1,7 +1,9 @@
 node_modules
 dist
 dist-ssr
-.env*
+.env
+.env.local
+.env.development
 .vscode/
 .idea/
 .DS_Store
