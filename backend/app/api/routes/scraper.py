@@ -18,15 +18,15 @@ def scrape_archive(url: str = Query(..., description="The Archive URL to scrape"
 def generate_cover(prompt: str = Query(...)):
     url = f"https://image.pollinations.ai/prompt/{urllib.parse.quote(prompt)}?width=600&height=800&nologo=true"
     try:
-        result = subprocess.run(
-            ['curl', '-sL', '-A', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', url],
-            capture_output=True,
-            check=True
-        )
-        if b"Turnstile" in result.stdout or b"error" in result.stdout:
+        import httpx
+        with httpx.Client(follow_redirects=True) as client:
+            response = client.get(url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}, timeout=30.0)
+            response.raise_for_status()
+            
+        if b"Turnstile" in response.content or b"error" in response.content:
             raise Exception("Pollinations returned an error or Turnstile block.")
             
-        b64 = base64.b64encode(result.stdout).decode('utf-8')
+        b64 = base64.b64encode(response.content).decode('utf-8')
         return {"cover_url": f"data:image/jpeg;base64,{b64}"}
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
