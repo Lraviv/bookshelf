@@ -92,7 +92,7 @@ const RegisterPage = () => {
           </div>
           <h1 style={{ fontSize: '1.8rem', margin: '0 0 1rem 0' }}>Registration Successful!</h1>
           <p style={{ color: 'var(--text-2)', marginBottom: '2rem', lineHeight: '1.5' }}>
-            We've generated a verification link for you. Since this is a development environment, <strong>please check your backend terminal console</strong> to find your verification link!
+            We've sent a verification link to your email address. <strong>Please check your inbox</strong> to verify your account and log in!
           </p>
           <button className="btn-primary" onClick={() => navigate({ to: '/login' })} style={{ width: '100%' }}>
             Go to Login

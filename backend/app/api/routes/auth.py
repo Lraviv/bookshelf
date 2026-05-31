@@ -44,7 +44,9 @@ def register(request: Request, user_data: UserCreate, session: Session = Depends
     
     from app.services.email import send_verification_email
     
-    verify_link = f"http://localhost:5173/verify-email?token={token}"
+    import os
+    frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+    verify_link = f"{frontend_url}/verify-email?token={token}"
     send_verification_email(user.email, verify_link)
     
     return user
@@ -74,7 +76,7 @@ def login_for_access_token(request: Request, form_data: OAuth2PasswordRequestFor
     if not user.is_verified:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account not verified. Please check your console for the verification link.",
+            detail="Account not verified. Please check your email for the verification link.",
         )
         
     access_token = create_access_token(data={"sub": user.username})
