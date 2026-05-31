@@ -25,6 +25,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.get("/health", tags=["system"])
+def healthcheck():
+    return {"status": "ok", "version": "1.0.0"}
+
 app.include_router(auth.router)
 app.include_router(books.router)
 app.include_router(lists.router)
