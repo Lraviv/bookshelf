@@ -1,4 +1,4 @@
-import cloudscraper
+import httpx
 from bs4 import BeautifulSoup
 import re
 from typing import Dict, Any
@@ -15,8 +15,10 @@ def scrape_archive_work(url: str) -> Dict[str, Any]:
         url += f"{sep}view_adult=true"
     
     try:
-        scraper = cloudscraper.create_scraper()
-        html = scraper.get(url, timeout=15).text
+        with httpx.Client(follow_redirects=True) as client:
+            response = client.get(url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}, timeout=15.0)
+            response.raise_for_status()
+            html = response.text
     except Exception as e:
         raise Exception(f"Failed to fetch Archive page: {e}")
 
