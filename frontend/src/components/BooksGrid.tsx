@@ -1,0 +1,185 @@
+import { useState } from 'react';
+import { Search, Grid3X3, List, Plus } from 'lucide-react';
+import { useBooks, useLists } from '../api/hooks';
+import { BookCard } from './BookCard';
+import { BookFormModal } from './BookFormModal';
+import type { Book, BookFilters } from '../api/client';
+import styles from './BooksGrid.module.css';
+
+export type View = { type: 'all' | 'favourites' | 'reading' | 'want' | 'stats' } | { type: 'list'; id: number };
+
+interface Props {
+  view: View;
+}
+
+export function BooksGrid({ view }: Props) {
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState<BookFilters['sort_by']>('date_added');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [layout, setLayout] = useState<'grid' | 'list'>('grid');
+  const [editBook, setEditBook] = useState<Book | null | undefined>(undefined); // undefined = closed
+  const [filterTag, setFilterTag] = useState('');
+  const { data: lists } = useLists();
+
+  const filters: BookFilters = {
+    search: search || undefined,
+    sort_by: sortBy,
+    sort_dir: sortDir,
+    favourite: view.type === 'favourites' ? true : undefined,
+    status: view.type === 'reading' ? 'reading'
+      : view.type === 'want' ? 'want_to_read'
+        : undefined,
+    list_id: view.type === 'list' ? view.id : undefined,
+    tag: filterTag || undefined,
+  };
+
+  const { data, isLoading } = useBooks(filters);
+  const books = data?.items ?? [];
+  const total = data?.total ?? 0;
+
+  const listName = view.type === 'list'
+    ? lists?.find(l => l.id === view.id)?.name
+    : undefined;
+
+  const heading =
+    view.type === 'all' ? 'All Books'
+      : view.type === 'favourites' ? 'Favourites'
+        : view.type === 'reading' ? 'Currently Reading'
+          : view.type === 'want' ? 'Want to Read'
+            : listName ?? 'List';
+
+  return (
+    <div className={styles.container}>
+      {/* Header */}
+      <div className={styles.header}>
+        <div>
+          <h1 className={styles.heading}>{heading}</h1>
+          <span className={styles.count}>{total} book{total !== 1 ? 's' : ''}</span>
+        </div>
+        <button className="btn-primary" onClick={() => setEditBook(null)}>
+          <Plus size={15} style={{ marginRight: '.35rem' }} /> Add book
+        </button>
+      </div>
+
+      {/* Toolbar */}
+      <div className={styles.toolbar}>
+        <div className={styles.searchBox}>
+          <Search size={14} color="var(--text-3)" />
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search title or author…"
+          />
+        </div>
+
+        <div className={styles.toolbarRight}>
+          <input
+            value={filterTag}
+            onChange={e => setFilterTag(e.target.value)}
+            placeholder="Filter by tag…"
+            className={styles.tagFilter}
+          />
+
+          <select
+            value={`${sortBy}:${sortDir}`}
+            onChange={e => {
+              const [sb, sd] = e.target.value.split(':');
+              setSortBy(sb as BookFilters['sort_by']);
+              setSortDir(sd as 'asc' | 'desc');
+            }}
+            className={styles.select}
+          >
+            <option value="date_added:desc">Newest first</option>
+            <option value="date_added:asc">Oldest first</option>
+            <option value="title:asc">Title A–Z</option>
+            <option value="title:desc">Title Z–A</option>
+            <option value="author:asc">Author A–Z</option>
+            <option value="rating:desc">Highest rated</option>
+            <option value="date_read:desc">Recently read</option>
+          </select>
+
+          <div className={styles.layoutToggle}>
+            <button
+              className={layout === 'grid' ? styles.layoutActive : ''}
+              onClick={() => setLayout('grid')}
+              title="Grid view"
+            ><Grid3X3 size={15} /></button>
+            <button
+              className={layout === 'list' ? styles.layoutActive : ''}
+              onClick={() => setLayout('list')}
+              title="List view"
+            ><List size={15} /></button>
+          </div>
+        </div>
+      </div>
+
+      {/* Books */}
+      {isLoading ? (
+        <div className={styles.loading}>Loading…</div>
+      ) : books.length === 0 ? (
+        <div className={styles.empty}>
+          <span>No books found</span>
+          <p>Add your first book with the button above.</p>
+        </div>
+      ) : layout === 'grid' ? (
+        <div className={styles.grid}>
+          {books.map(b => (
+            <BookCard key={b.id} book={b} onEdit={setEditBook} />
+          ))}
+        </div>
+      ) : (
+        <div className={styles.listView}>
+          {books.map(b => <BookListRow key={b.id} book={b} onEdit={setEditBook} />)}
+        </div>
+      )}
+
+      {/* Modal */}
+      {editBook !== undefined && (
+        <BookFormModal book={editBook} onClose={() => setEditBook(undefined)} />
+      )}
+    </div>
+  );
+}
+
+// ── Compact list row ──────────────────────────────────────────────────────────
+import { Heart, ExternalLink, Pencil, Trash2 } from 'lucide-react';
+import { useToggleFavourite, useDeleteBook } from '../api/hooks';
+import { StarRating } from './StarRating';
+
+function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }) {
+  const toggle = useToggleFavourite();
+  const del = useDeleteBook();
+  const STATUS_COLOR: Record<string, string> = {
+    read: 'var(--green)', reading: 'var(--accent)', want_to_read: 'var(--blue)',
+  };
+
+  return (
+    <div className={styles.listRow}>
+      <div className={styles.listRowDot} style={{ background: STATUS_COLOR[book.status] }} />
+      <div className={styles.listRowMain}>
+        <span className={styles.listRowTitle}>{book.title}</span>
+        <span className={styles.listRowAuthor}>{book.author}</span>
+      </div>
+      <span className={styles.listRowSource}>{book.source_site}</span>
+      {book.rating != null && <StarRating value={book.rating} readOnly size={13} />}
+      <div className={styles.listRowTags}>
+        {book.tags.slice(0, 3).map(t => <span key={t} className={styles.tag}>{t}</span>)}
+      </div>
+      <div className={styles.listRowActions}>
+        <button onClick={() => toggle.mutate(book.id)} className={styles.iconBtn}>
+          <Heart size={13} fill={book.is_favourite ? 'var(--red)' : 'none'} color={book.is_favourite ? 'var(--red)' : 'var(--text-3)'} />
+        </button>
+        {book.source_url && (
+          <a href={book.source_url} target="_blank" rel="noreferrer" className={styles.iconBtn}>
+            <ExternalLink size={13} />
+          </a>
+        )}
+        <button onClick={() => onEdit(book)} className={styles.iconBtn}><Pencil size={13} /></button>
+        <button
+          className={`${styles.iconBtn} ${styles.danger}`}
+          onClick={() => confirm(`Delete "${book.title}"?`) && del.mutate(book.id)}
+        ><Trash2 size={13} /></button>
+      </div>
+    </div>
+  );
+}

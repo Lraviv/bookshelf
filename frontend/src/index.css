@@ -1,0 +1,129 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* Pastel Light Theme */
+  --bg:        #fdfbf7;      /* Very soft cream background */
+  --bg-2:      #ffffff;      /* White for cards */
+  --bg-3:      #f4f1eb;      /* Soft beige for inputs/hover */
+  --bg-4:      #eae5db;      /* Slightly darker beige */
+  --border:    #e8e4db;      /* Soft borders */
+  --border-2:  #d6d0c4;
+  --text:      #2d2b2a;      /* Dark grey text for readability */
+  --text-2:    #5e5955;      /* Medium grey */
+  --text-3:    #8a847c;      /* Light grey for placeholders */
+  
+  /* Accents */
+  --accent:    #d1bfe3;      /* Pastel Purple (Primary) */
+  --accent-2:  #e2d5f0;      /* Lighter Pastel Purple for hover */
+  --red:       #f4b3b3;      /* Pastel Red/Pink */
+  --green:     #b4d3b2;      /* Pastel Green */
+  --blue:      #b3cde3;      /* Pastel Blue */
+  --yellow:    #fce4b4;      /* Pastel Yellow */
+
+  /* Bento specific styles */
+  --radius:    14px;
+  --radius-lg: 24px;
+  --shadow:    0 8px 30px rgba(0, 0, 0, 0.04);
+  --shadow-hover: 0 12px 40px rgba(100, 80, 120, 0.08); /* slight purple tint shadow */
+  --trans:     .2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+html { font-size: 15px; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+h1,h2,h3,h4 { font-family: 'Playfair Display', serif; }
+
+a { color: inherit; text-decoration: none; }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+input, textarea, select {
+  font-family: 'DM Sans', sans-serif;
+  font-size: .95rem;
+  background: var(--bg-3);
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: .6rem .9rem;
+  outline: none;
+  transition: all var(--trans);
+  width: 100%;
+}
+input:focus, textarea:focus, select:focus { 
+  border-color: var(--accent); 
+  background: var(--bg-2);
+  box-shadow: 0 0 0 3px rgba(209, 191, 227, 0.3); /* ring effect using purple */
+}
+input::placeholder, textarea::placeholder { color: var(--text-3); }
+
+button {
+  font-family: 'DM Sans', sans-serif;
+  font-size: .9rem;
+  cursor: pointer;
+  border: none;
+  border-radius: var(--radius);
+  transition: all var(--trans);
+}
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+.btn-primary {
+  background: var(--accent);
+  color: #2d2b2a;
+  padding: .6rem 1.3rem;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(209, 191, 227, 0.4);
+}
+.btn-primary:hover:not(:disabled) { 
+  background: var(--accent-2); 
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(209, 191, 227, 0.5);
+}
+.btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-2);
+  padding: .5rem 1rem;
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover:not(:disabled) { 
+  background: var(--bg-3); 
+  color: var(--text); 
+  border-color: var(--border-2); 
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--red);
+  padding: .5rem 1rem;
+  border: 1px solid transparent;
+}
+.btn-danger:hover:not(:disabled) { 
+  background: rgba(244,179,179,.15); 
+  border-color: var(--red); 
+}
+
+.card {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  transition: box-shadow var(--trans), transform var(--trans);
+}
+
+/* Mobile global utilities */
+@media (max-width: 768px) {
+  html { font-size: 14px; }
+}

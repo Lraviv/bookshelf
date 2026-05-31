@@ -1,0 +1,79 @@
+import cloudscraper
+from bs4 import BeautifulSoup
+import re
+from typing import Dict, Any
+
+def scrape_archive_work(url: str) -> Dict[str, Any]:
+    # Ensure view_adult=true is passed to bypass the warning page
+    if 'view_adult=true' not in url:
+        sep = '&' if '?' in url else '?'
+        url += f"{sep}view_adult=true"
+    
+    try:
+        scraper = cloudscraper.create_scraper()
+        html = scraper.get(url, timeout=15).text
+    except Exception as e:
+        raise Exception(f"Failed to fetch Archive page: {e}")
+
+    soup = BeautifulSoup(html, 'html.parser')
+
+    # Basic error check
+    if "This work could have adult content" in html and "view_adult=true" not in url:
+        # Should be bypassed by our appended param, but just in case
+        raise Exception("Archive Adult Content Warning not bypassed.")
+
+    data = {
+        "title": "",
+        "author": "",
+        "source_site": "Archive",
+        "source_url": url,
+        "description": "",
+        "tags": [],
+        "page_count": None,
+    }
+
+    # Title
+    title_el = soup.find("h2", class_="title heading")
+    if title_el:
+        data["title"] = title_el.get_text(strip=True)
+
+    # Author
+    author_el = soup.find("a", rel="author")
+    if author_el:
+        data["author"] = author_el.get_text(strip=True)
+    else:
+        # Check for anonymous
+        author_h3 = soup.find("h3", class_="byline heading")
+        if author_h3:
+            data["author"] = author_h3.get_text(strip=True)
+
+    # Description (Summary)
+    summary_div = soup.find("div", class_="summary module")
+    if summary_div:
+        summary_el = summary_div.find("blockquote", class_="userstuff")
+        if summary_el:
+            # Extract text, replace multiple newlines with single
+            desc = summary_el.get_text(separator="\n", strip=True)
+            data["description"] = desc
+
+    # Tags
+    tags = []
+    for tag_class in ["fandom", "relationship", "character", "freeform"]:
+        tag_dd = soup.find("dd", class_=tag_class)
+        if tag_dd:
+            # Extract all anchor tags within this dd
+            for a in tag_dd.find_all("a", class_="tag"):
+                tags.append(a.get_text(strip=True))
+
+    # Limit tags to top 10
+    data["tags"] = tags[:10]
+
+    # Pages (from Word Count)
+    words_dd = soup.find("dd", class_="words")
+    if words_dd:
+        words_str = words_dd.get_text(strip=True).replace(",", "")
+        if words_str.isdigit():
+            words = int(words_str)
+            data["page_count"] = max(1, words // 250)
+
+    return data

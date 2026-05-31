@@ -1,0 +1,242 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.heading {
+  margin: 0;
+  font-size: 2rem;
+  color: var(--text);
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.kpi {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: var(--shadow);
+  transition: transform var(--trans);
+}
+
+.kpi:hover {
+  transform: translateY(-2px);
+}
+
+.kpiIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kpiValue {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text);
+  font-family: 'Playfair Display', serif;
+  line-height: 1.1;
+}
+
+.kpiLabel {
+  font-size: 0.8rem;
+  color: var(--text-3);
+  margin-top: 0.2rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1.5rem;
+}
+
+.card {
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+.cardTitle {
+  margin: 0 0 1.2rem;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.empty {
+  color: var(--text-3);
+  text-align: center;
+  padding: 2rem;
+  background: var(--bg-3);
+  border-radius: var(--radius);
+}
+
+.barChart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  height: 200px;
+  padding-top: 1.5rem;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.barFill {
+  width: 100%;
+  max-width: 40px;
+  background: var(--accent);
+  border-radius: 6px 6px 0 0;
+  position: relative;
+  transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  min-height: 4px;
+}
+
+.barFill:hover {
+  background: var(--accent-2);
+}
+
+.barValue {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.75rem;
+  color: var(--text-2);
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.barFill:hover .barValue {
+  opacity: 1;
+}
+
+.barLabel {
+  font-size: 0.7rem;
+  color: var(--text-3);
+}
+
+.listChart {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.rank {
+  font-size: 0.75rem;
+  color: var(--text-3);
+  font-weight: 600;
+  width: 12px;
+}
+
+.listLabel {
+  font-size: 0.85rem;
+  color: var(--text);
+  width: 80px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listBar {
+  flex: 1;
+  height: 8px;
+  background: var(--bg-3);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.listBarFill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 4px;
+}
+
+.listCount {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-2);
+  width: 20px;
+  text-align: right;
+}
+
+.tagCloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem 0;
+}
+
+.tagItem {
+  background: var(--bg-3);
+  color: var(--text);
+  padding: 0.2rem 0.6rem;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all var(--trans);
+  cursor: default;
+}
+
+.tagItem:hover {
+  background: var(--accent);
+  color: #2d2b2a;
+  transform: scale(1.05);
+}
+
+.tagNum {
+  font-size: 0.6em;
+  color: var(--text-3);
+  background: var(--bg-2);
+  padding: 0.1rem 0.3rem;
+  border-radius: 10px;
+}
+
+.tagItem:hover .tagNum {
+  color: #2d2b2a;
+}
+
+@media (max-width: 900px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .kpiGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

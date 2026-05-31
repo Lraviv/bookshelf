@@ -1,0 +1,102 @@
+import { Heart, ExternalLink, Trash2, Pencil, BookOpen } from 'lucide-react';
+import type { Book } from '../api/client';
+import { useToggleFavourite, useDeleteBook } from '../api/hooks';
+import { StarRating } from './StarRating';
+import styles from './BookCard.module.css';
+
+const STATUS_LABEL: Record<string, { label: string; color: string }> = {
+  read: { label: 'Read', color: 'var(--green)' },
+  reading: { label: 'Reading', color: 'var(--accent)' },
+  want_to_read: { label: 'Want to read', color: 'var(--blue)' },
+};
+
+interface Props {
+  book: Book;
+  onEdit: (book: Book) => void;
+}
+
+export function BookCard({ book, onEdit }: Props) {
+  const toggle = useToggleFavourite();
+  const del = useDeleteBook();
+
+  const status = STATUS_LABEL[book.status];
+
+  return (
+    <div className={styles.card}>
+      {/* Cover */}
+      <div className={styles.cover}>
+        {book.cover_url
+          ? <img src={book.cover_url} alt={book.title} />
+          : <div className={styles.coverPlaceholder}>
+            <BookOpen size={28} color="var(--text-3)" />
+          </div>
+        }
+        {/* Favourite button */}
+        <button
+          className={styles.favBtn}
+          onClick={() => toggle.mutate(book.id)}
+          title={book.is_favourite ? 'Remove from favourites' : 'Add to favourites'}
+        >
+          <Heart
+            size={15}
+            fill={book.is_favourite ? 'var(--red)' : 'none'}
+            color={book.is_favourite ? 'var(--red)' : 'var(--text-3)'}
+          />
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className={styles.body}>
+        <div className={styles.meta}>
+          <span className={styles.statusBadge} style={{ color: status.color, borderColor: status.color }}>
+            {status.label}
+          </span>
+          <span className={styles.source}>{book.source_site}</span>
+        </div>
+
+        <h3 className={styles.title}>{book.title}</h3>
+        <p className={styles.author}>{book.author}</p>
+
+        {book.rating !== null && (
+          <StarRating value={book.rating} readOnly size={14} />
+        )}
+
+        {book.description && (
+          <p className={styles.desc}>{book.description}</p>
+        )}
+
+        {book.tags.length > 0 && (
+          <div className={styles.tags}>
+            {book.tags.slice(0, 4).map(t => (
+              <span key={t} className={styles.tag}>{t}</span>
+            ))}
+            {book.tags.length > 4 && (
+              <span className={styles.tag}>+{book.tags.length - 4}</span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Actions */}
+      <div className={styles.actions}>
+        {book.source_url && (
+          <a href={book.source_url} target="_blank" rel="noreferrer" className={styles.actionBtn} title="Open source">
+            <ExternalLink size={14} />
+          </a>
+        )}
+        <button className={styles.actionBtn} onClick={() => onEdit(book)} title="Edit">
+          <Pencil size={14} />
+        </button>
+        <button
+          className={`${styles.actionBtn} ${styles.dangerBtn}`}
+          onClick={() => {
+            if (confirm(`Delete "${book.title}"?`)) del.mutate(book.id);
+          }}
+          title="Delete"
+        >
+          <Trash2 size={14} />
+        </button>
+      </div>
+    </div>
+  );
+}

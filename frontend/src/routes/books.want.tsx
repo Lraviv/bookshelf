@@ -1,0 +1,6 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { BooksGrid } from '../components/BooksGrid';
+
+export const Route = createFileRoute('/books/want')({
+  component: () => <BooksGrid view={{ type: 'want' }} />,
+});

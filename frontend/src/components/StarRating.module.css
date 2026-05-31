@@ -1,0 +1,13 @@
+.stars {
+  display: flex;
+  align-items: center;
+}
+
+.star {
+  line-height: 1;
+  user-select: none;
+}
+
+.star:hover {
+  transform: scale(1.1);
+}

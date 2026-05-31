@@ -1,0 +1,324 @@
+import { useEffect, useState } from 'react';
+import { X, Plus, Tag, Sparkles, Loader2 } from 'lucide-react';
+import type { Book, BookCreate, BookStatus } from '../api/client';
+import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover } from '../api/hooks';
+import { StarRating } from './StarRating';
+import styles from './BookFormModal.module.css';
+import toast from 'react-hot-toast';
+
+interface Props {
+  book?: Book | null;
+  onClose: () => void;
+}
+
+const EMPTY: BookCreate = {
+  title: '', author: '', source_site: '', source_url: '',
+  rating: undefined, description: '', cover_url: '', tags: [],
+  is_favourite: false, status: 'read', date_read: '',
+  notes: '', page_count: undefined, language: '',
+};
+
+export function BookFormModal({ book, onClose }: Props) {
+  const [form, setForm] = useState<BookCreate>(EMPTY);
+  const [tagInput, setTagInput] = useState('');
+  const [archiveUrl, setArchiveUrl] = useState('');
+  const [showImport, setShowImport] = useState(false);
+  const create = useCreateBook();
+  const update = useUpdateBook();
+  const scrape = useScrapeArchive();
+  const generateCover = useGenerateCover();
+
+  useEffect(() => {
+    if (book) {
+      setForm({
+        title: book.title,
+        author: book.author,
+        source_site: book.source_site,
+        source_url: book.source_url ?? '',
+        rating: book.rating ?? undefined,
+        description: book.description ?? '',
+        cover_url: book.cover_url ?? '',
+        tags: [...book.tags],
+        is_favourite: book.is_favourite,
+        status: book.status,
+        date_read: book.date_read ? book.date_read.slice(0, 10) : '',
+        notes: book.notes ?? '',
+        page_count: book.page_count ?? undefined,
+        language: book.language ?? '',
+      });
+    } else {
+      setForm(EMPTY);
+    }
+  }, [book]);
+
+  const set = (k: keyof BookCreate, v: unknown) =>
+    setForm(f => ({ ...f, [k]: v }));
+
+  const addTag = () => {
+    const t = tagInput.trim();
+    if (t && !form.tags.includes(t)) set('tags', [...form.tags, t]);
+    setTagInput('');
+  };
+
+  const removeTag = (t: string) =>
+    set('tags', form.tags.filter(x => x !== t));
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload: BookCreate = {
+      ...form,
+      source_url: form.source_url || undefined,
+      cover_url: form.cover_url || undefined,
+      description: form.description || undefined,
+      notes: form.notes || undefined,
+      language: form.language || undefined,
+      date_read: form.date_read ? new Date(form.date_read).toISOString() : undefined,
+    };
+    if (book) {
+      await update.mutateAsync({ id: book.id, data: payload });
+    } else {
+      await create.mutateAsync(payload);
+    }
+    onClose();
+  };
+
+  const isPending = create.isPending || update.isPending || scrape.isPending;
+
+  const handleImportArchive = async () => {
+    if (!archiveUrl.trim()) return;
+    try {
+      const data = await scrape.mutateAsync(archiveUrl.trim());
+      setForm(f => ({
+        ...f,
+        ...data,
+        tags: [...f.tags, ...(data.tags || [])].filter((v, i, a) => a.indexOf(v) === i) // merge unique tags
+      }));
+      setArchiveUrl('');
+      setShowImport(false);
+      toast.success('Archive details imported!');
+    } catch (e) {
+      // Error handled by hook
+    }
+  };
+
+  const handleGenerateAiCover = async () => {
+    let baseSubject = form.description ? form.description.substring(0, 300) : form.title;
+    if (!baseSubject) baseSubject = 'beautiful book';
+    
+    const cleanSubject = baseSubject.replace(/[^a-zA-Z0-9\s,.-]/g, ' ').trim();
+    const prompt = `Beautiful aesthetic book cover illustration about: ${cleanSubject}. High quality, vivid colors, highly detailed, centered layout, no text.`;
+    
+    const toastId = toast.loading('Generating & downloading AI Cover...');
+    try {
+      const data = await generateCover.mutateAsync(prompt);
+      set('cover_url', data.cover_url);
+      toast.success('AI Cover Generated & Ready to save!', { id: toastId });
+    } catch (e) {
+      toast.error('Failed to generate AI cover', { id: toastId });
+    }
+  };
+
+  return (
+    <div className={styles.overlay} onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className={styles.modal}>
+        <div className={styles.header}>
+          <h2>{book ? 'Edit Book' : 'Add Book'}</h2>
+          <button className={styles.closeBtn} onClick={onClose}><X size={18} /></button>
+        </div>
+
+        <form onSubmit={handleSubmit} className={styles.form}>
+          {!book && (
+            <div className={styles.importToggleContainer}>
+              {!showImport ? (
+                <button type="button" className={styles.importToggleBtn} onClick={() => setShowImport(true)}>
+                  + Import from Archive
+                </button>
+              ) : (
+                <div className={styles.importSection}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                    <label style={{ margin: 0 }}>Import from Archive</label>
+                    <button type="button" className="btn-ghost" style={{ padding: '0.2rem' }} onClick={() => setShowImport(false)}>
+                      <X size={14} />
+                    </button>
+                  </div>
+                  <div className={styles.importRow}>
+                    <input
+                      value={archiveUrl}
+                      onChange={e => setArchiveUrl(e.target.value)}
+                      placeholder="https://archiveofourown.org/works/..."
+                      type="url"
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={handleImportArchive}
+                      disabled={scrape.isPending || !archiveUrl.trim()}
+                      style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+                    >
+                      {scrape.isPending ? <><Loader2 size={16} className="spinner" /> Fetching…</> : 'Import'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className={styles.grid2}>
+            <div className={styles.field}>
+              <label>Title *</label>
+              <input value={form.title} onChange={e => set('title', e.target.value)} required />
+            </div>
+            <div className={styles.field}>
+              <label>Author *</label>
+              <input value={form.author} onChange={e => set('author', e.target.value)} required />
+            </div>
+          </div>
+
+          <div className={styles.grid2}>
+            <div className={styles.field}>
+              <label>Source site *</label>
+              <input
+                value={form.source_site}
+                onChange={e => set('source_site', e.target.value)}
+                placeholder="e.g. Goodreads, Project Gutenberg"
+                required
+              />
+            </div>
+            <div className={styles.field}>
+              <label>Source URL</label>
+              <input
+                value={form.source_url}
+                onChange={e => set('source_url', e.target.value)}
+                placeholder="https://..."
+                type="url"
+              />
+            </div>
+          </div>
+
+          <div className={styles.grid3}>
+            <div className={styles.field}>
+              <label>Status</label>
+              <select
+                value={form.status}
+                onChange={e => set('status', e.target.value as BookStatus)}
+              >
+                <option value="read">Read</option>
+                <option value="reading">Reading</option>
+                <option value="want_to_read">Want to read</option>
+              </select>
+            </div>
+            <div className={styles.field}>
+              <label>Date read</label>
+              <input type="date" value={form.date_read as string} onChange={e => set('date_read', e.target.value)} />
+            </div>
+            <div className={styles.field}>
+              <label>Pages</label>
+              <input
+                type="number" min={1}
+                value={form.page_count ?? ''}
+                onChange={e => set('page_count', e.target.value ? +e.target.value : undefined)}
+              />
+            </div>
+          </div>
+
+          <div className={styles.grid2}>
+            <div className={styles.field}>
+              <label>Cover image URL</label>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <input 
+                  style={{ flex: 1, minWidth: 0 }} 
+                  value={form.cover_url} 
+                  onChange={e => set('cover_url', e.target.value)} 
+                  placeholder="https://..." 
+                />
+                <button 
+                  type="button" 
+                  className="btn-ghost" 
+                  onClick={handleGenerateAiCover} 
+                  disabled={generateCover.isPending}
+                  title="Generate AI Cover" 
+                  style={{ padding: '0 0.6rem', border: '1px solid var(--border-2)', background: 'var(--bg-3)' }}
+                >
+                  {generateCover.isPending ? <Loader2 size={16} className="spinner" /> : <Sparkles size={16} color="var(--accent)" />}
+                </button>
+              </div>
+            </div>
+            <div className={styles.field}>
+              <label>Language</label>
+              <input value={form.language} onChange={e => set('language', e.target.value)} placeholder="e.g. English" />
+            </div>
+          </div>
+
+          <div className={styles.field}>
+            <label>Description</label>
+            <textarea
+              rows={3}
+              value={form.description}
+              onChange={e => set('description', e.target.value)}
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label>Personal notes</label>
+            <textarea
+              rows={2}
+              value={form.notes}
+              onChange={e => set('notes', e.target.value)}
+              placeholder="Your thoughts..."
+            />
+          </div>
+
+          {/* Rating */}
+          <div className={styles.field}>
+            <label>Rating</label>
+            <StarRating value={form.rating ?? null} onChange={v => set('rating', v ?? undefined)} size={22} />
+          </div>
+
+          {/* Tags */}
+          <div className={styles.field}>
+            <label>Tags</label>
+            <div className={styles.tagRow}>
+              <input
+                value={tagInput}
+                onChange={e => setTagInput(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
+                placeholder="Press Enter to add..."
+              />
+              <button type="button" onClick={addTag} className="btn-ghost" style={{ padding: '.5rem .7rem' }}>
+                <Plus size={15} />
+              </button>
+            </div>
+            {form.tags.length > 0 && (
+              <div className={styles.tagList}>
+                {form.tags.map(t => (
+                  <span key={t} className={styles.tagChip}>
+                    <Tag size={11} /> {t}
+                    <button type="button" onClick={() => removeTag(t)}><X size={11} /></button>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Favourite */}
+          <label className={styles.checkLabel}>
+            <input
+              type="checkbox"
+              checked={form.is_favourite}
+              onChange={e => set('is_favourite', e.target.checked)}
+            />
+            Mark as favourite
+          </label>
+
+          <div className={styles.footer}>
+            <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
+            <button type="submit" className="btn-primary" disabled={isPending}>
+              {isPending ? 'Saving…' : book ? 'Save changes' : 'Add book'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
