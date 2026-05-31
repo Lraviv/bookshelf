@@ -163,10 +163,10 @@ function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }
       <span className={styles.listRowSource}>{book.source_site}</span>
       {book.rating != null && <StarRating value={book.rating} readOnly size={13} />}
       <div className={styles.listRowTags}>
-        {book.tags.slice(0, 2).map(t => <span key={t} className={styles.tag}>{t}</span>)}
-        {book.tags.length > 2 && (
+        {book.tags.slice(0, 1).map(t => <span key={t} className={styles.tag}>{t}</span>)}
+        {book.tags.length > 1 && (
           <span className={styles.tag} style={{ background: 'transparent', padding: '0 0.2rem', color: 'var(--text-3)' }}>
-            +{book.tags.length - 2}
+            +{book.tags.length - 1}
           </span>
         )}
       </div>
