@@ -106,6 +106,10 @@ export function BookFormModal({ book, onClose }: Props) {
     let baseSubject = form.description ? form.description.substring(0, 300) : form.title;
     if (!baseSubject) baseSubject = 'beautiful book';
     
+    if (form.tags.length > 0) {
+      baseSubject += ` Tags: ${form.tags.join(', ')}`;
+    }
+    
     const cleanSubject = baseSubject.replace(/[^a-zA-Z0-9\s,.-]/g, ' ').trim();
     const prompt = `Beautiful aesthetic book cover illustration about: ${cleanSubject}. High quality, vivid colors, highly detailed, centered layout, no text.`;
     
@@ -238,7 +242,7 @@ export function BookFormModal({ book, onClose }: Props) {
                   className="btn-ghost" 
                   onClick={handleGenerateAiCover} 
                   disabled={generateCover.isPending}
-                  title="Generate AI Cover" 
+                  title="Generate an AI cover based on the book's title, description, and tags" 
                   style={{ padding: '0 0.6rem', border: '1px solid var(--border-2)', background: 'var(--bg-3)' }}
                 >
                   {generateCover.isPending ? <Loader2 size={16} className="spinner" /> : <Sparkles size={16} color="var(--accent)" />}

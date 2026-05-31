@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, Clock, Bookmark, BarChart2, Plus, Trash2, Heart, List as ListIcon, X, LogOut, Settings, User as UserIcon, Smile, Star, Zap, Coffee, Ghost, Cat, Dog, Moon, Sun, Music, Camera, Gamepad2 } from 'lucide-react';
+import { BookOpen, Clock, Bookmark, BarChart2, Plus, Trash2, Heart, List as ListIcon, X, LogOut, Settings, User as UserIcon, Smile, Star, Zap, Coffee, Ghost, Cat, Dog, Moon, Sun, Music, Camera, Gamepad2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { useLists, useCreateList, useDeleteList, useMe } from '../api/hooks';
 import { useAuth } from '../context/AuthContext';
@@ -35,6 +35,7 @@ export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
   const deleteList = useDeleteList();
   const [newListName, setNewListName] = useState('');
   const [showNewList, setShowNewList] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const router = useRouter();
   const { logout } = useAuth();
 
@@ -55,6 +56,7 @@ export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
       className={styles.navItem}
       activeProps={{ className: styles.active }}
       onClick={onCloseMobile}
+      title={isCollapsed ? label : undefined}
     >
       {icon} <span>{label}</span>
     </Link>
@@ -67,20 +69,24 @@ export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
         <div className={styles.overlay} onClick={onCloseMobile} />
       )}
       
-      <aside className={`${styles.sidebar} ${isOpenMobile ? styles.openMobile : ''}`}>
-        <div className={styles.logo}>
+      <aside className={`${styles.sidebar} ${isOpenMobile ? styles.openMobile : ''} ${isCollapsed && !isOpenMobile ? styles.collapsed : ''}`}>
+        <div className={styles.logo} style={{ width: '100%' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <BookOpen size={20} color="var(--accent)" />
+            <BookOpen size={20} color="var(--accent)" style={{ flexShrink: 0 }} />
             <span>Bookshelf</span>
           </div>
-          {isOpenMobile && (
+          {!isOpenMobile ? (
+            <button className="btn-ghost" onClick={() => setIsCollapsed(!isCollapsed)} style={{ padding: '0.2rem', border: 'none' }}>
+              {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+            </button>
+          ) : (
             <button className="btn-ghost" onClick={onCloseMobile} style={{ padding: '0.2rem' }}>
               <X size={20} />
             </button>
           )}
         </div>
 
-        <nav className={styles.nav}>
+        <nav className={styles.nav} style={{ width: '100%' }}>
           <span className={styles.navLabel}>Library</span>
           {navItem('/', <BarChart2 size={16} />, 'Stats')}
           {navItem('/books/all', <ListIcon size={16} />, 'All books')}
@@ -89,10 +95,10 @@ export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
           {navItem('/books/favourites', <Heart size={16} />, 'Favourites')}
         </nav>
 
-        <div className={styles.listsSection}>
+        <div className={styles.listsSection} style={{ width: '100%' }}>
           <div className={styles.listsHeader}>
             <span className={styles.navLabel}>My Lists</span>
-            <button className={styles.addBtn} onClick={() => setShowNewList(v => !v)} title="New list">
+            <button className={styles.addBtn} onClick={() => { if(!isCollapsed) setShowNewList(v => !v); }} title="New list">
               <Plus size={14} />
             </button>
           </div>
@@ -163,10 +169,10 @@ export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
           </div>
         </div>
 
-        <div style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid var(--border)' }}>
+        <div className={styles.userDetails} style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid var(--border)', width: '100%' }}>
           {user && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', padding: '0.8rem 0.5rem', marginBottom: '0.5rem', background: 'var(--bg-2)', borderRadius: 'var(--radius)' }}>
-              <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--bg)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--bg)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
                 {user.image_url?.startsWith('icon:') ? (
                   PREDEFINED_ICONS.find(i => i.id === user.image_url?.split(':')[1])?.icon || <UserIcon size={20} />
                 ) : user.image_url ? (
@@ -191,16 +197,18 @@ export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
             className="btn-ghost"
             activeProps={{ className: styles.active }}
             onClick={onCloseMobile}
-            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-2)', padding: '0.5rem', textDecoration: 'none', marginBottom: '0.2rem' }}
+            title={isCollapsed ? "Account Settings" : undefined}
+            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-2)', padding: '0.5rem', textDecoration: 'none', marginBottom: '0.2rem', justifyContent: isCollapsed ? 'center' : 'flex-start' }}
           >
-            <Settings size={16} /> <span>Account Settings</span>
+            <Settings size={16} style={{ flexShrink: 0 }} /> {!isCollapsed && <span>Account Settings</span>}
           </Link>
           <button 
             onClick={() => logout()} 
             className="btn-ghost" 
-            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-2)', padding: '0.5rem' }}
+            title={isCollapsed ? "Logout" : undefined}
+            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-2)', padding: '0.5rem', justifyContent: isCollapsed ? 'center' : 'flex-start' }}
           >
-            <LogOut size={16} /> <span>Logout</span>
+            <LogOut size={16} style={{ flexShrink: 0 }} /> {!isCollapsed && <span>Logout</span>}
           </button>
         </div>
       </aside>

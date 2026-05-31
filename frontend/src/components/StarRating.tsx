@@ -20,49 +20,56 @@ export function StarRating({ value, onChange, readOnly = false, size = 18 }: Pro
   };
 
   return (
-    <div className={styles.stars} style={{ gap: size * 0.2 }}>
-      {[1, 2, 3, 4, 5].map(n => {
-        const isFilled = n <= display;
-        const isHalfFilled = !isFilled && display === n - 0.5;
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+      <div className={styles.stars} style={{ gap: size * 0.2 }}>
+        {[1, 2, 3, 4, 5].map(n => {
+          const isFilled = n <= display;
+          const isHalfFilled = !isFilled && display === n - 0.5;
 
-        return (
-          <span
-            key={n}
-            className={styles.star}
-            style={{
-              fontSize: size,
-              cursor: readOnly ? 'default' : 'pointer',
-              position: 'relative',
-              display: 'inline-block',
-              color: 'var(--border-2)',
-            }}
-            onMouseMove={(e) => handleMouseMove(e, n)}
-            onMouseLeave={() => !readOnly && setHover(null)}
-            onClick={() => {
-              if (readOnly || !onChange) return;
-              onChange(display === value ? null : display);
-            }}
-          >
-            ★
-            {(isFilled || isHalfFilled) && (
-              <span
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  top: 0,
-                  overflow: 'hidden',
-                  width: isHalfFilled ? '50%' : '100%',
-                  color: 'var(--accent)',
-                  pointerEvents: 'none',
-                  transition: 'width .1s',
-                }}
-              >
-                ★
-              </span>
-            )}
-          </span>
-        );
-      })}
+          return (
+            <span
+              key={n}
+              className={styles.star}
+              style={{
+                fontSize: size,
+                cursor: readOnly ? 'default' : 'pointer',
+                position: 'relative',
+                display: 'inline-block',
+                color: 'var(--border-2)',
+              }}
+              onMouseMove={(e) => handleMouseMove(e, n)}
+              onMouseLeave={() => !readOnly && setHover(null)}
+              onClick={() => {
+                if (readOnly || !onChange) return;
+                onChange(display === value ? null : display);
+              }}
+            >
+              ★
+              {(isFilled || isHalfFilled) && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    overflow: 'hidden',
+                    width: isHalfFilled ? '50%' : '100%',
+                    color: 'var(--accent)',
+                    pointerEvents: 'none',
+                    transition: 'width .1s',
+                  }}
+                >
+                  ★
+                </span>
+              )}
+            </span>
+          );
+        })}
+      </div>
+      {!readOnly && display > 0 && (
+        <span style={{ fontSize: size * 0.8, color: 'var(--text-2)', fontWeight: 600, minWidth: '2.5rem' }}>
+          {display} / 5
+        </span>
+      )}
     </div>
   );
 }
