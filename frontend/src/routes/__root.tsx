@@ -20,7 +20,7 @@ const RootComponent = () => {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', padding: '1rem', gap: '1rem', background: 'var(--bg)' }}>
+    <div className="app-container" style={{ display: 'flex', minHeight: '100vh', padding: '1rem', gap: '1rem', background: 'var(--bg)' }}>
       <div className="mobile-header" style={{ display: 'none', alignItems: 'center', marginBottom: '1rem' }}>
         <button className="btn-ghost" onClick={() => setIsMobileMenuOpen(true)}>
           <Menu size={24} />
@@ -42,8 +42,8 @@ const RootComponent = () => {
           .mobile-header {
             display: flex !important;
           }
-          div[style*="minHeight: 100vh"] {
-            flex-direction: column;
+          .app-container {
+            flex-direction: column !important;
             padding: 0.5rem !important;
           }
         }
