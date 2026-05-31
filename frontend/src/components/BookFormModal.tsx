@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X, Plus, Tag, Sparkles, Loader2 } from 'lucide-react';
 import type { Book, BookCreate, BookStatus } from '../api/client';
-import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover } from '../api/hooks';
+import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover, useStats } from '../api/hooks';
 import { StarRating } from './StarRating';
 import styles from './BookFormModal.module.css';
 import toast from 'react-hot-toast';
@@ -27,6 +27,7 @@ export function BookFormModal({ book, onClose }: Props) {
   const update = useUpdateBook();
   const scrape = useScrapeArchive();
   const generateCover = useGenerateCover();
+  const { data: stats } = useStats();
 
   useEffect(() => {
     if (book) {
@@ -289,6 +290,27 @@ export function BookFormModal({ book, onClose }: Props) {
                 <Plus size={15} />
               </button>
             </div>
+            
+            {/* Tag suggestions */}
+            {tagInput.trim() && stats?.top_tags && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.4rem' }}>
+                {stats.top_tags
+                  .map(t => t.tag)
+                  .filter(t => t.toLowerCase().includes(tagInput.trim().toLowerCase()) && !form.tags.includes(t))
+                  .slice(0, 5)
+                  .map(t => (
+                    <button 
+                      key={t} 
+                      type="button" 
+                      onClick={() => { set('tags', [...form.tags, t]); setTagInput(''); }}
+                      style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', background: 'var(--bg-3)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', color: 'var(--text-2)' }}
+                    >
+                      + {t}
+                    </button>
+                  ))}
+              </div>
+            )}
+
             {form.tags.length > 0 && (
               <div className={styles.tagList}>
                 {form.tags.map(t => (
