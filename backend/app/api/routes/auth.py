@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlmodel import Session, select
+from sqlmodel import Session, select, func
 import secrets
 
 from slowapi import Limiter
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @router.post("/register", response_model=UserRead, status_code=201)
 @limiter.limit("5/minute")
 def register(request: Request, user_data: UserCreate, session: Session = Depends(get_session)):
-    existing_username = session.exec(select(User).where(User.username == user_data.username)).first()
+    existing_username = session.exec(select(User).where(func.lower(User.username) == user_data.username.lower())).first()
     if existing_username:
         raise HTTPException(status_code=400, detail="Username already registered")
         
@@ -66,7 +66,7 @@ def verify_email(token: str, session: Session = Depends(get_session)):
 @router.post("/token", response_model=Token)
 @limiter.limit("5/minute")
 def login_for_access_token(request: Request, form_data: OAuth2PasswordRequestForm = Depends(), session: Session = Depends(get_session)):
-    user = session.exec(select(User).where(User.username == form_data.username)).first()
+    user = session.exec(select(User).where(func.lower(User.username) == form_data.username.lower())).first()
     if not user or not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
