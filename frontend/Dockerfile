@@ -10,9 +10,7 @@ RUN npm install
 # Copy the rest of the application
 COPY . .
 
-# Pass VITE_API_URL as a build argument if you want to set it during build time
-ARG VITE_API_URL
-ENV VITE_API_URL=$VITE_API_URL
+# (Build variables have been removed to allow .env.production to take precedence)
 
 # Build the app for production
 RUN npm run build
