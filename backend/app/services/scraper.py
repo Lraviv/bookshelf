@@ -4,6 +4,11 @@ import re
 from typing import Dict, Any
 
 def scrape_archive_work(url: str) -> Dict[str, Any]:
+    # If the user pastes a chapter URL, extract just the main work URL
+    match = re.search(r'(https?://archiveofourown\.org/works/\d+)', url)
+    if match:
+        url = match.group(1)
+
     # Ensure view_adult=true is passed to bypass the warning page
     if 'view_adult=true' not in url:
         sep = '&' if '?' in url else '?'
