@@ -1,6 +1,6 @@
 import re
+import urllib.request
 from bs4 import BeautifulSoup
-from curl_cffi import requests
 from typing import Dict, Any
 
 def scrape_archive_work(url: str) -> Dict[str, Any]:
@@ -15,8 +15,11 @@ def scrape_archive_work(url: str) -> Dict[str, Any]:
         url += f"{sep}view_adult=true"
     
     try:
-        response = requests.get(url, impersonate="chrome", timeout=15)
-        html = response.text
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"}
+        )
+        html = urllib.request.urlopen(req, timeout=15).read().decode('utf-8')
     except Exception as e:
         raise Exception(f"Failed to fetch Archive page: {e}")
 
