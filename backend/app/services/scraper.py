@@ -1,6 +1,6 @@
-import cloudscraper
-from bs4 import BeautifulSoup
 import re
+from bs4 import BeautifulSoup
+from curl_cffi import requests
 from typing import Dict, Any
 
 def scrape_archive_work(url: str) -> Dict[str, Any]:
@@ -15,8 +15,8 @@ def scrape_archive_work(url: str) -> Dict[str, Any]:
         url += f"{sep}view_adult=true"
     
     try:
-        scraper = cloudscraper.create_scraper()
-        html = scraper.get(url, timeout=15).text
+        response = requests.get(url, impersonate="chrome", timeout=15)
+        html = response.text
     except Exception as e:
         raise Exception(f"Failed to fetch Archive page: {e}")
 
