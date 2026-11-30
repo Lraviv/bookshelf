@@ -1,43 +1,41 @@
-.cover { position: absolute; inset: 0; overflow: hidden; }
-.pane { position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.pane img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
-.initials { font-weight: 800; font-size: clamp(22px, 9vw, 44px); color: #4a4440; opacity: .85; letter-spacing: .02em; }
+.cover {
+  position: absolute; inset: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+/* soft light bloom behind the portraits */
+.glow {
+  position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .55), transparent 65%);
+  filter: blur(6px); pointer-events: none;
+}
+:global([data-theme="dark"]) .glow { background: radial-gradient(circle, rgba(255, 255, 255, .14), transparent 65%); }
 
-/* 1 character */
-.one .p0 { inset: 0; }
+.row { position: relative; display: flex; align-items: center; justify-content: center; }
+.item { position: relative; display: inline-flex; }
+.item + .item, .item + .more { margin-left: calc(var(--s) * -0.18); }
 
-/* 2 characters – diagonal split */
-.two .p0 { inset: 0; clip-path: polygon(0 0, 60% 0, 40% 100%, 0 100%); }
-.two .p1 { inset: 0; clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%); }
-.two .initials { position: absolute; top: 50%; transform: translate(-50%, -50%); }
-.two .p0 .initials { left: 26%; }
-.two .p1 .initials { left: 74%; }
-.two .initials { font-size: clamp(18px, 7vw, 34px); }
-.two .p0 img { object-position: 30% 25%; }
-.two .p1 img { object-position: 70% 25%; }
-.divider { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.divider line { stroke: var(--bg-2); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-width: 3px; }
-.heart {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  width: 30px; height: 30px; border-radius: 50%; background: var(--bg-2); color: var(--heart);
-  display: inline-flex; align-items: center; justify-content: center; font-size: 15px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+.portrait {
+  width: var(--s); height: var(--s); border-radius: 50%; object-fit: cover; flex-shrink: 0;
+  border: 3px solid var(--bg-2);
+  box-shadow: 0 6px 18px rgba(60, 40, 80, .18), 0 1px 3px rgba(0, 0, 0, .08);
+}
+.initials {
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; color: #4a4440; font-size: calc(var(--s) * .34); letter-spacing: .02em;
+}
+.more {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--bg-2); color: var(--text); font-weight: 800; font-size: calc(var(--s) * .3);
 }
 
-/* 3 characters – one big on the left, two stacked on the right */
-.three .p0 { top: 0; bottom: 0; left: 0; width: calc(50% - 1.5px); }
-.three .p1 { top: 0; right: 0; width: calc(50% - 1.5px); height: calc(50% - 1.5px); }
-.three .p2 { bottom: 0; right: 0; width: calc(50% - 1.5px); height: calc(50% - 1.5px); }
+/* sizes scale with the card */
+.lg { --s: min(56cqw, 96px); }
+.md { --s: min(44cqw, 84px); }
+.sm { --s: min(31cqw, 60px); }
 
-/* 4+ characters – 2×2 grid */
-.four .p0 { top: 0; left: 0; width: calc(50% - 1.5px); height: calc(50% - 1.5px); }
-.four .p1 { top: 0; right: 0; width: calc(50% - 1.5px); height: calc(50% - 1.5px); }
-.four .p2 { bottom: 0; left: 0; width: calc(50% - 1.5px); height: calc(50% - 1.5px); }
-.four .p3 { bottom: 0; right: 0; width: calc(50% - 1.5px); height: calc(50% - 1.5px); }
-.three, .four { background: var(--bg-2); }
-.three .initials, .four .initials { font-size: clamp(16px, 5vw, 28px); }
-
-.more {
-  position: absolute; right: 8px; bottom: 8px; padding: 2px 8px; border-radius: 12px;
-  background: var(--bg-2); color: var(--text); font-size: 12px; font-weight: 800;
+.heart {
+  position: absolute; right: calc(var(--s) * -0.09 - 12px); bottom: 2px; z-index: 5;
+  width: 26px; height: 26px; border-radius: 50%; background: var(--bg-2); color: var(--heart);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .16);
 }
