@@ -8,7 +8,8 @@ function colorFor(name: string) {
   return PASTELS[h % PASTELS.length];
 }
 
-function initials(name: string) {
+function initials(name: string, size = 40) {
+  if (size < 36) return (name.trim()[0] ?? '').toUpperCase();
   const parts = name.trim().split(/\s+/);
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
@@ -32,7 +33,7 @@ export function CharacterAvatar({ name, photo, size = 40, className, title }: Av
         title={title ?? name}
         aria-label={name}
       >
-        {initials(name)}
+        {initials(name, size)}
       </span>
     );
 }

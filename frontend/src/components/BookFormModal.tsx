@@ -160,7 +160,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
       <div className={styles.modal}>
         <div className={styles.header}>
           <h2>{book ? 'Edit Book' : 'Add Book'}</h2>
-          <button className={styles.closeBtn} onClick={onClose}><X size={18} /></button>
+          <button className={styles.closeBtn} onClick={onClose} aria-label="Close"><X size={18} /></button>
         </div>
 
         <form onSubmit={handleSubmit} className={styles.form}>
@@ -173,7 +173,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
               ) : (
                 <div className={styles.importSection}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                    <label style={{ margin: 0 }}>Import from Archive</label>
+                    <label htmlFor="book-archive-url" style={{ margin: 0 }}>Import from Archive</label>
                     <button type="button" className="btn-ghost" style={{ padding: '0.2rem' }} onClick={() => setShowImport(false)}>
                       <X size={14} />
                     </button>
@@ -183,6 +183,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
                       value={archiveUrl}
                       onChange={e => setArchiveUrl(e.target.value)}
                       placeholder="Paste a work link…"
+                      id="book-archive-url"
                       type="url"
                       autoFocus
                     />
@@ -203,19 +204,19 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
 
           <div className={styles.grid2}>
             <div className={styles.field}>
-              <label>Title *</label>
-              <input value={form.title} onChange={e => set('title', e.target.value)} required />
+              <label htmlFor="book-title">Title *</label>
+              <input id="book-title" value={form.title} onChange={e => set('title', e.target.value)} required />
             </div>
             <div className={styles.field}>
-              <label>Author *</label>
-              <input value={form.author} onChange={e => set('author', e.target.value)} required />
+              <label htmlFor="book-author">Author *</label>
+              <input id="book-author" value={form.author} onChange={e => set('author', e.target.value)} required />
             </div>
           </div>
 
           <div className={styles.grid2}>
             <div className={styles.field}>
-              <label>Source site *</label>
-              <input
+              <label htmlFor="book-source-site">Source site *</label>
+              <input id="book-source-site"
                 value={form.source_site}
                 onChange={e => set('source_site', e.target.value)}
                 placeholder="e.g. Goodreads, Project Gutenberg"
@@ -223,8 +224,8 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
               />
             </div>
             <div className={styles.field}>
-              <label>Source URL</label>
-              <input
+              <label htmlFor="book-source-url">Source URL</label>
+              <input id="book-source-url"
                 value={form.source_url}
                 onChange={e => set('source_url', e.target.value)}
                 placeholder="https://..."
@@ -235,8 +236,8 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
 
           <div className={styles.grid3}>
             <div className={styles.field}>
-              <label>Status</label>
-              <select
+              <label htmlFor="book-status">Status</label>
+              <select id="book-status"
                 value={form.status}
                 onChange={e => set('status', e.target.value as BookStatus)}
               >
@@ -246,12 +247,12 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
               </select>
             </div>
             <div className={styles.field}>
-              <label>Date read</label>
-              <input type="date" value={form.date_read as string} onChange={e => set('date_read', e.target.value)} />
+              <label htmlFor="book-date-read">Date read</label>
+              <input id="book-date-read" type="date" value={form.date_read as string} onChange={e => set('date_read', e.target.value)} />
             </div>
             <div className={styles.field}>
-              <label>Pages</label>
-              <input
+              <label htmlFor="book-pages">Pages</label>
+              <input id="book-pages"
                 type="number" min={1}
                 value={form.page_count ?? ''}
                 onChange={e => set('page_count', e.target.value ? +e.target.value : undefined)}
@@ -265,9 +266,9 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
 
           <div className={styles.grid2}>
             <div className={styles.field}>
-              <label>Cover image</label>
+              <label htmlFor="book-cover-image">Cover image</label>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <input 
+                <input id="book-cover-image" 
                   style={{ flex: 1, minWidth: 0 }} 
                   value={form.cover_url?.startsWith('data:') ? '(saved image)' : form.cover_url}
                   onChange={e => set('cover_url', e.target.value)}
@@ -297,14 +298,14 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
               </div>
             </div>
             <div className={styles.field}>
-              <label>Language</label>
-              <input value={form.language} onChange={e => set('language', e.target.value)} placeholder="e.g. English" />
+              <label htmlFor="book-language">Language</label>
+              <input id="book-language" value={form.language} onChange={e => set('language', e.target.value)} placeholder="e.g. English" />
             </div>
           </div>
 
           <div className={styles.field}>
-            <label>Description</label>
-            <textarea
+            <label htmlFor="book-description">Description</label>
+            <textarea id="book-description"
               rows={3}
               value={form.description}
               onChange={e => set('description', e.target.value)}
@@ -312,8 +313,8 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
           </div>
 
           <div className={styles.field}>
-            <label>Personal notes</label>
-            <textarea
+            <label htmlFor="book-personal-notes">Personal notes</label>
+            <textarea id="book-personal-notes"
               rows={2}
               value={form.notes}
               onChange={e => set('notes', e.target.value)}
@@ -323,13 +324,13 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
 
           {/* Rating */}
           <div className={styles.field}>
-            <label>Rating</label>
-            <StarRating value={form.rating ?? null} onChange={v => set('rating', v ?? undefined)} size={22} />
+            <label id="book-rating-label">Rating</label>
+            <StarRating value={form.rating ?? null} onChange={v => set('rating', v ?? undefined)} size={30} labelledBy="book-rating-label" />
           </div>
 
           {/* Characters */}
           <div className={styles.field}>
-            <label>Characters</label>
+            <label htmlFor="book-characters">Characters</label>
             <CharacterPicker
               value={form.character_ids ?? []}
               onChange={ids => set('character_ids', ids)}
@@ -339,15 +340,15 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
 
           {/* Tags */}
           <div className={styles.field}>
-            <label>Tags</label>
+            <label htmlFor="book-tags">Tags</label>
             <div className={styles.tagRow}>
-              <input
+              <input id="book-tags"
                 value={tagInput}
                 onChange={e => setTagInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
                 placeholder="Press Enter to add..."
               />
-              <button type="button" onClick={addTag} className="btn-ghost" style={{ padding: '.5rem .7rem' }}>
+              <button type="button" onClick={addTag} className="btn-ghost" style={{ padding: '.5rem .7rem', minWidth: 44, minHeight: 44 }} aria-label="Add tag">
                 <Plus size={15} />
               </button>
             </div>

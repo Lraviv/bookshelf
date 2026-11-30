@@ -117,12 +117,12 @@ const SettingsPage = () => {
   return (
     <div style={{ padding: '1rem 0', maxWidth: 600, width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
-        <Settings size={26} color="#8b6bb0" />
-        <h1 style={{ fontSize: '1.7rem', margin: 0 }}>Settings</h1>
+        <Settings size={26} color="#8b6bb0" className="desktop-only" aria-hidden />
+        <h1 className="page-title" style={{ fontSize: '1.7rem', margin: 0 }}>Settings</h1>
       </div>
 
       <section style={card}>
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}><HardDrive size={18} /> Your data</h3>
+        <h2 style={{ fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '.5rem' }}><HardDrive size={18} /> Your data</h2>
         <p style={hint}>
           Everything is stored only on this device, inside the browser. Nothing is sent to a server.
           Export a backup now and then — it's the only copy if you clear site data or change phones.
@@ -148,7 +148,7 @@ const SettingsPage = () => {
 
       {archiveEnabled && (
       <section style={card}>
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}><Link2 size={18} /> Archive import proxy</h3>
+        <h2 style={{ fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '.5rem' }}><Link2 size={18} /> Archive import proxy</h2>
         <p style={hint}>
           Archive blocks direct requests from web apps, so imports go through a CORS proxy. Leave this empty to use free
           public proxies. For something more reliable, deploy the tiny worker in <code>archive-proxy/</code> to Cloudflare
@@ -162,8 +162,8 @@ const SettingsPage = () => {
       )}
 
       <section style={card}>
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: '.5rem', color: '#b85c5c' }}><Trash2 size={18} /> Danger zone</h3>
-        <div><button className="btn-danger" style={{ ...btn, color: '#b85c5c', border: '1px solid var(--red)' }} onClick={handleClear}>Delete all data on this device</button></div>
+        <h2 style={{ fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '.5rem', color: '#a34848' }}><Trash2 size={18} /> Danger zone</h2>
+        <div><button className="btn-danger" style={{ ...btn, color: '#a34848', border: '1px solid var(--red)' }} onClick={handleClear}>Delete all data on this device</button></div>
       </section>
     </div>
   );

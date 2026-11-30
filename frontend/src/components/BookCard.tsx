@@ -5,10 +5,10 @@ import { CharacterStack } from './CharacterAvatar';
 import { StarRating } from './StarRating';
 import styles from './BookCard.module.css';
 
-const STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  read: { label: 'Read', color: 'var(--green)' },
-  reading: { label: 'Reading', color: 'var(--accent)' },
-  want_to_read: { label: 'Want to read', color: 'var(--blue)' },
+const STATUS_LABEL: Record<string, { label: string; color: string; bg: string }> = {
+  read: { label: 'Read', color: '#3f6e3c', bg: '#e6f1e5' },
+  reading: { label: 'Reading', color: '#6a4a94', bg: '#efe8f7' },
+  want_to_read: { label: 'Want to read', color: '#3d6385', bg: '#e5eef6' },
 };
 
 interface Props {
@@ -38,9 +38,11 @@ export function BookCard({ book, onEdit }: Props) {
           className={styles.favBtn}
           onClick={() => toggle.mutate(book.id)}
           title={book.is_favourite ? 'Remove from favourites' : 'Add to favourites'}
+          aria-label={book.is_favourite ? 'Remove from favourites' : 'Add to favourites'}
+          aria-pressed={book.is_favourite}
         >
           <Heart
-            size={15}
+            size={18}
             fill={book.is_favourite ? 'var(--red)' : 'none'}
             color={book.is_favourite ? 'var(--red)' : 'var(--text-3)'}
           />
@@ -51,13 +53,13 @@ export function BookCard({ book, onEdit }: Props) {
       {/* Body */}
       <div className={styles.body}>
         <div className={styles.meta}>
-          <span className={styles.statusBadge} style={{ color: status.color, borderColor: status.color }}>
+          <span className={styles.statusBadge} style={{ color: status.color, background: status.bg, borderColor: 'transparent' }}>
             {status.label}
           </span>
           <span className={styles.source}>{book.source_site}</span>
         </div>
 
-        <h3 className={styles.title}>{book.title}</h3>
+        <h2 className={styles.title}>{book.title}</h2>
         <p className={styles.author}>{book.author}</p>
 
         {book.rating !== null && (
@@ -83,12 +85,12 @@ export function BookCard({ book, onEdit }: Props) {
       {/* Actions */}
       <div className={styles.actions}>
         {book.source_url && (
-          <a href={book.source_url} target="_blank" rel="noreferrer" className={styles.actionBtn} title="Open source">
-            <ExternalLink size={14} />
+          <a href={book.source_url} target="_blank" rel="noreferrer" className={styles.actionBtn} title="Open source" aria-label="Open link">
+            <ExternalLink size={16} />
           </a>
         )}
-        <button className={styles.actionBtn} onClick={() => onEdit(book)} title="Edit">
-          <Pencil size={14} />
+        <button className={styles.actionBtn} onClick={() => onEdit(book)} title="Edit" aria-label={`Edit ${book.title}`}>
+          <Pencil size={16} />
         </button>
         <button
           className={`${styles.actionBtn} ${styles.dangerBtn}`}
@@ -96,8 +98,9 @@ export function BookCard({ book, onEdit }: Props) {
             if (confirm(`Delete "${book.title}"?`)) del.mutate(book.id);
           }}
           title="Delete"
+          aria-label={`Delete ${book.title}`}
         >
-          <Trash2 size={14} />
+          <Trash2 size={16} />
         </button>
       </div>
     </div>

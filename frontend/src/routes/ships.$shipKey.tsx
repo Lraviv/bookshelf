@@ -26,7 +26,7 @@ const ShipPage = () => {
 
   return (
     <div className={styles.page}>
-      <Link to="/characters" className={styles.back}><ChevronLeft size={16} /> Characters</Link>
+      <Link to="/characters" className={`${styles.back} desktop-only`}><ChevronLeft size={16} /> Characters</Link>
 
       <div className={styles.profile} style={{ flexDirection: 'column', textAlign: 'center' }}>
         <ShipAvatars a={a} b={b} size={96} />
@@ -44,8 +44,8 @@ const ShipPage = () => {
             </div>
           ) : (
             <div className={styles.shipTitleRow}>
-              <h1>{ship?.name ?? 'Unnamed ship'}</h1>
-              <button className="btn-ghost" style={{ padding: '.3rem .45rem' }} onClick={() => { setDraft(ship?.name ?? ''); setEditing(true); }} title="Name this ship">
+              <h1>{ship?.name ?? `${a.name.split(' ')[0]} × ${b.name.split(' ')[0]}`}</h1>
+              <button className="btn-ghost" style={{ padding: '.3rem .45rem' }} onClick={() => { setDraft(ship?.name ?? ''); setEditing(true); }} title="Name this ship" aria-label="Name this ship">
                 <Pencil size={14} />
               </button>
             </div>
@@ -59,6 +59,7 @@ const ShipPage = () => {
       </div>
 
       <BooksGrid key={shipKey} view={{ type: 'ship', ids: [x, y], name: ship?.name ?? pairLabel }} />
+      {!ship?.name && <span className="sr-only">This ship has no name yet</span>}
     </div>
   );
 };

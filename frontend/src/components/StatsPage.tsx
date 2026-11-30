@@ -15,7 +15,7 @@ export function StatsPage() {
 
   return (
     <div className={styles.container}>
-      <h1 className={styles.heading}>Your Reading Stats</h1>
+      <h1 className={`${styles.heading} page-title`}>Your Reading Stats</h1>
 
       {/* KPI row */}
       <div className={styles.kpiGrid}>
@@ -34,7 +34,7 @@ export function StatsPage() {
       <div className={styles.row}>
         {/* Books by month */}
         <div className={`${styles.card} ${styles.wide}`}>
-          <h3 className={styles.cardTitle}>Books over time</h3>
+          <h2 className={styles.cardTitle}>Books over time</h2>
           {stats.books_by_month.length === 0
             ? <p className={styles.empty}>No data yet</p>
             : <div className={styles.barChart}>
@@ -56,7 +56,7 @@ export function StatsPage() {
 
         {/* Top sources */}
         <div className={styles.card}>
-          <h3 className={styles.cardTitle}>Top sources</h3>
+          <h2 className={styles.cardTitle}>Top sources</h2>
           {stats.top_sources.length === 0
             ? <p className={styles.empty}>No data yet</p>
             : <div className={styles.listChart}>
@@ -81,7 +81,7 @@ export function StatsPage() {
       {/* Top characters */}
       {stats.top_characters.length > 0 && (
         <div className={styles.card}>
-          <h3 className={styles.cardTitle}>Top characters</h3>
+          <h2 className={styles.cardTitle}>Top characters</h2>
           <div style={{ display: 'flex', gap: '1rem', overflowX: 'auto', paddingBottom: '.25rem' }}>
             {stats.top_characters.map(c => (
               <Link
@@ -102,14 +102,14 @@ export function StatsPage() {
       {/* Top ships */}
       {stats.top_ships.length > 0 && (
         <div className={styles.card}>
-          <h3 className={styles.cardTitle}>Top ships</h3>
+          <h2 className={styles.cardTitle}>Top ships</h2>
           <ShipCards ships={stats.top_ships} />
         </div>
       )}
 
       {/* Top tags */}
       <div className={styles.card}>
-        <h3 className={styles.cardTitle}>Top tags</h3>
+        <h2 className={styles.cardTitle}>Top tags</h2>
         {stats.top_tags.length === 0
           ? <p className={styles.empty}>No tags yet</p>
           : <div className={styles.tagCloud}>

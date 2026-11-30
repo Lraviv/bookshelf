@@ -51,7 +51,7 @@ export function BooksGrid({ view }: Props) {
         : view.type === 'reading' ? 'Currently Reading'
           : view.type === 'want' ? 'Want to Read'
             : view.type === 'character' ? `Books with ${view.name ?? 'this character'}`
-            : view.type === 'ship' ? `${view.name ?? 'Ship'} fics`
+            : view.type === 'ship' ? 'Their fics'
               : listName ?? 'List';
 
   return (
@@ -59,13 +59,17 @@ export function BooksGrid({ view }: Props) {
       {/* Header */}
       <div className={styles.header}>
         <div>
-          <h1 className={styles.heading}>{heading}</h1>
+          <h1 className={`${styles.heading} ${view.type === 'character' || view.type === 'ship' ? styles.subHeading : 'page-title'}`}>{heading}</h1>
           <span className={styles.count}>{total} book{total !== 1 ? 's' : ''}</span>
         </div>
-        <button className="btn-primary" onClick={() => setEditBook(null)}>
+        <button className="btn-primary desktop-only" onClick={() => setEditBook(null)}>
           <Plus size={15} style={{ marginRight: '.35rem' }} /> Add book
         </button>
       </div>
+
+      <button className="fab" onClick={() => setEditBook(null)} aria-label="Add book">
+        <Plus size={22} strokeWidth={2.5} /> Add book
+      </button>
 
       {/* Toolbar */}
       <div className={styles.toolbar}>
@@ -74,7 +78,9 @@ export function BooksGrid({ view }: Props) {
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search title or author…"
+            placeholder="Search title, author or tag…"
+            aria-label="Search books"
+            type="search"
           />
         </div>
 
@@ -83,7 +89,8 @@ export function BooksGrid({ view }: Props) {
             value={filterTag}
             onChange={e => setFilterTag(e.target.value)}
             placeholder="Filter by tag…"
-            className={styles.tagFilter}
+            className={`${styles.tagFilter} desktop-only`}
+            aria-label="Filter by tag"
           />
 
           <select
@@ -94,6 +101,7 @@ export function BooksGrid({ view }: Props) {
               setSortDir(sd as 'asc' | 'desc');
             }}
             className={styles.select}
+            aria-label="Sort books"
           >
             <option value="date_added:desc">Newest first</option>
             <option value="date_added:asc">Oldest first</option>
@@ -109,11 +117,15 @@ export function BooksGrid({ view }: Props) {
               className={layout === 'grid' ? styles.layoutActive : ''}
               onClick={() => setLayout('grid')}
               title="Grid view"
+              aria-label="Grid view"
+              aria-pressed={layout === 'grid'}
             ><Grid3X3 size={15} /></button>
             <button
               className={layout === 'list' ? styles.layoutActive : ''}
               onClick={() => setLayout('list')}
               title="List view"
+              aria-label="List view"
+              aria-pressed={layout === 'list'}
             ><List size={15} /></button>
           </div>
         </div>
@@ -182,19 +194,20 @@ function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }
         )}
       </div>
       <div className={styles.listRowActions}>
-        <button onClick={() => toggle.mutate(book.id)} className={styles.iconBtn}>
+        <button onClick={() => toggle.mutate(book.id)} className={styles.iconBtn} aria-label={book.is_favourite ? 'Remove from favourites' : 'Add to favourites'} aria-pressed={book.is_favourite}>
           <Heart size={13} fill={book.is_favourite ? 'var(--red)' : 'none'} color={book.is_favourite ? 'var(--red)' : 'var(--text-3)'} />
         </button>
         {book.source_url && (
-          <a href={book.source_url} target="_blank" rel="noreferrer" className={styles.iconBtn}>
+          <a href={book.source_url} target="_blank" rel="noreferrer" className={styles.iconBtn} aria-label="Open link">
             <ExternalLink size={13} />
           </a>
         )}
-        <button onClick={() => onEdit(book)} className={styles.iconBtn}><Pencil size={13} /></button>
+        <button onClick={() => onEdit(book)} className={styles.iconBtn} aria-label={`Edit ${book.title}`}><Pencil size={15} /></button>
         <button
           className={`${styles.iconBtn} ${styles.danger}`}
           onClick={() => confirm(`Delete "${book.title}"?`) && del.mutate(book.id)}
-        ><Trash2 size={13} /></button>
+          aria-label={`Delete ${book.title}`}
+        ><Trash2 size={15} /></button>
       </div>
     </div>
   );

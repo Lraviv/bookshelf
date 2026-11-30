@@ -243,3 +243,18 @@
 
 .listRowMainWrap { display: flex; align-items: center; gap: .75rem; min-width: 0; }
 .listRowMainWrap > :first-child { flex: 1; min-width: 0; }
+
+.subHeading { font-size: 1.4rem; }
+
+@media (max-width: 768px) {
+  .container { gap: 16px; padding-top: 16px; }
+  .header { padding-bottom: 0; border-bottom: none; }
+  .count { font-size: 14px; color: var(--text-2); }
+  .toolbar { gap: 8px; }
+  .toolbarRight { width: 100%; gap: 8px; flex-wrap: nowrap; }
+  .searchBox { max-width: none; width: 100%; min-height: 48px; }
+  .select { flex: 1; width: auto; min-height: 44px; }
+  .layoutToggle button { min-width: 44px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+  .iconBtn { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .listRow { padding: 8px 8px 8px 16px; gap: 12px; }
+}
