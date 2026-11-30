@@ -52,7 +52,9 @@ async function fetchHtml(target: string, customProxy: string): Promise<string> {
   throw new Error(`Couldn't reach Archive (${lastErr instanceof Error ? lastErr.message : 'network error'}). Try again, or set your own proxy in Settings.`);
 }
 
-export function parseArchiveHtml(html: string, sourceUrl: string): Partial<BookCreate> {
+export type ArchiveWork = Partial<BookCreate> & { character_names?: string[] };
+
+export function parseArchiveHtml(html: string, sourceUrl: string): ArchiveWork {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const text = (sel: string) => doc.querySelector(sel)?.textContent?.trim() ?? '';
 
@@ -65,6 +67,9 @@ export function parseArchiveHtml(html: string, sourceUrl: string): Partial<BookC
   const description = summary
     ? [...summary.querySelectorAll('p')].map(p => p.textContent?.trim()).filter(Boolean).join('\n') || summary.textContent?.trim() || ''
     : '';
+
+  const character_names = [...doc.querySelectorAll('dd.character a.tag')]
+    .map(a => a.textContent?.trim() ?? '').filter(Boolean);
 
   const tags: string[] = [];
   for (const cls of ['fandom', 'relationship', 'character', 'freeform']) {
@@ -86,6 +91,7 @@ export function parseArchiveHtml(html: string, sourceUrl: string): Partial<BookC
     tags: tags.slice(0, 10),
     page_count: Number.isFinite(words) ? Math.max(1, Math.floor(words / 250)) : undefined,
     language: language || undefined,
+    character_names,
   };
 }
 

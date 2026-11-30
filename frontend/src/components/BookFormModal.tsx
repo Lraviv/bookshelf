@@ -3,6 +3,7 @@ import { X, Plus, Tag, Sparkles, Loader2, ImagePlus } from 'lucide-react';
 import { archiveEnabled } from '../api/archive';
 import { toCompactDataUrl, type Book, type BookCreate, type BookStatus } from '../api/client';
 import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover, useStats } from '../api/hooks';
+import { CharacterPicker } from './CharacterPicker';
 import { StarRating } from './StarRating';
 import styles from './BookFormModal.module.css';
 import toast from 'react-hot-toast';
@@ -11,6 +12,8 @@ interface Props {
   book?: Book | null;
   /** Pre-fill and auto-run the Archive import (e.g. from the Android share sheet). */
   initialArchiveUrl?: string | null;
+  /** Characters pre-selected for a new book (e.g. when adding from a character's page). */
+  presetCharacterIds?: number[];
   onClose: () => void;
 }
 
@@ -18,12 +21,13 @@ const EMPTY: BookCreate = {
   title: '', author: '', source_site: '', source_url: '',
   rating: undefined, description: '', cover_url: '', tags: [],
   is_favourite: false, status: 'read', date_read: '',
-  notes: '', page_count: undefined, language: '',
+  notes: '', page_count: undefined, language: '', character_ids: [],
 };
 
-export function BookFormModal({ book, initialArchiveUrl, onClose }: Props) {
-  const [form, setForm] = useState<BookCreate>(EMPTY);
+export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onClose }: Props) {
+  const [form, setForm] = useState<BookCreate>(() => ({ ...EMPTY, character_ids: presetCharacterIds ?? [] }));
   const [tagInput, setTagInput] = useState('');
+  const [characterHints, setCharacterHints] = useState<string[]>([]);
   const [archiveUrl, setArchiveUrl] = useState(initialArchiveUrl ?? '');
   const [showImport, setShowImport] = useState(!!initialArchiveUrl);
   const create = useCreateBook();
@@ -62,9 +66,10 @@ export function BookFormModal({ book, initialArchiveUrl, onClose }: Props) {
         notes: book.notes ?? '',
         page_count: book.page_count ?? undefined,
         language: book.language ?? '',
+        character_ids: [...(book.character_ids ?? [])],
       });
     } else {
-      setForm(EMPTY);
+      setForm({ ...EMPTY, character_ids: presetCharacterIds ?? [] });
     }
   }, [book]);
 
@@ -106,7 +111,8 @@ export function BookFormModal({ book, initialArchiveUrl, onClose }: Props) {
     const target = (urlArg ?? archiveUrl).trim();
     if (!target) return;
     try {
-      const data = await scrape.mutateAsync(target);
+      const { character_names, ...data } = await scrape.mutateAsync(target);
+      setCharacterHints(character_names ?? []);
       setForm(f => ({
         ...f,
         ...data,
@@ -319,6 +325,16 @@ export function BookFormModal({ book, initialArchiveUrl, onClose }: Props) {
           <div className={styles.field}>
             <label>Rating</label>
             <StarRating value={form.rating ?? null} onChange={v => set('rating', v ?? undefined)} size={22} />
+          </div>
+
+          {/* Characters */}
+          <div className={styles.field}>
+            <label>Characters</label>
+            <CharacterPicker
+              value={form.character_ids ?? []}
+              onChange={ids => set('character_ids', ids)}
+              suggestions={characterHints}
+            />
           </div>
 
           {/* Tags */}

@@ -170,3 +170,24 @@
   color: var(--red);
   background: rgba(244,179,179,.15);
 }
+
+/* Character avatars sit on the bottom edge of the cover */
+.characters {
+  position: absolute;
+  left: .8rem;
+  bottom: -17px;
+  z-index: 2;
+}
+.cover:has(.characters) + .body { padding-top: 1.6rem; }
+
+/* Touch screens have no hover – keep the favourite button visible */
+@media (hover: none) {
+  .favBtn { opacity: 1; transform: none; }
+  .card:hover { transform: none; }
+}
+
+@media (max-width: 768px) {
+  .characters { left: .6rem; bottom: -14px; }
+  .characters img, .characters span { width: 28px !important; height: 28px !important; }
+  .body { padding: .9rem; }
+}
