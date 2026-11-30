@@ -1,34 +1,38 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
-import { RouterProvider, createRouter } from '@tanstack/react-router';
+import { RouterProvider, createRouter, createHashHistory } from '@tanstack/react-router';
 import { routeTree } from './routeTree.gen';
-import { AuthProvider } from './context/AuthContext';
 import './index.css';
 
-const router = createRouter({ routeTree });
+// Hash routing works on GitHub Pages (no server rewrites) and inside an installed PWA.
+const router = createRouter({ routeTree, history: createHashHistory() });
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 } } });
+declare module '@tanstack/react-router' {
+  interface Register { router: typeof router }
+}
+
+// Data is local, so there's nothing to "go stale" behind our back.
+const qc = new QueryClient({ defaultOptions: { queries: { retry: 0, staleTime: Infinity, networkMode: 'always' }, mutations: { networkMode: 'always' } } });
 
 export default function App() {
   return (
     <QueryClientProvider client={qc}>
-      <AuthProvider>
-        <RouterProvider router={router} />
-        <Toaster
-          position="bottom-right"
-          toastOptions={{
-            style: {
-              background: 'var(--bg-2)',
-              color: 'var(--text)',
-              border: '1px solid var(--border)',
-              fontFamily: 'DM Sans, sans-serif',
-              fontSize: '.9rem',
-              boxShadow: 'var(--shadow)',
-              borderRadius: 'var(--radius)',
-            },
-          }}
-        />
-      </AuthProvider>
+      <RouterProvider router={router} />
+      <Toaster
+        position="top-center"
+        containerStyle={{ top: 'calc(env(safe-area-inset-top) + 12px)' }}
+        toastOptions={{
+          style: {
+            background: 'var(--bg-2)',
+            color: 'var(--text)',
+            border: '1px solid var(--border)',
+            fontFamily: 'DM Sans, sans-serif',
+            fontSize: '.9rem',
+            boxShadow: 'var(--shadow)',
+            borderRadius: 'var(--radius)',
+          },
+        }}
+      />
     </QueryClientProvider>
   );
 }

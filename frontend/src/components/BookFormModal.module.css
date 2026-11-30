@@ -162,9 +162,27 @@
   .grid2, .grid3 {
     grid-template-columns: 1fr;
   }
-  .modal {
-    max-height: 95vh;
+  .overlay {
+    padding: 0;
+    align-items: flex-end;
   }
+  .modal {
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.coverPreview {
+  display: block;
+  width: 96px;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  margin-bottom: .25rem;
 }
 
 .importToggleContainer {

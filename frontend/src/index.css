@@ -129,3 +129,63 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   /* Prevent iOS Safari from auto-zooming on focus */
   input, textarea, select { font-size: 16px; }
 }
+
+/* ─── App shell (mobile-first PWA) ──────────────────────────────────────── */
+html, body { overscroll-behavior-y: none; }
+body { -webkit-tap-highlight-color: transparent; }
+
+.app-container {
+  display: flex;
+  min-height: 100dvh;
+  padding: 1rem;
+  gap: 1rem;
+  background: var(--bg);
+}
+.app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.mobile-header, .bottom-nav { display: none; }
+.icon-btn { padding: .45rem; border: none; display: inline-flex; align-items: center; }
+
+.update-banner {
+  position: fixed; z-index: 2000;
+  left: 50%; transform: translateX(-50%);
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: .6rem;
+  background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow-hover); padding: .6rem .8rem; font-size: .9rem; white-space: nowrap;
+}
+.update-banner button { padding: .4rem .8rem; }
+
+@media (max-width: 768px) {
+  .app-container {
+    flex-direction: column;
+    padding: 0 .75rem calc(70px + env(safe-area-inset-bottom));
+    gap: 0;
+  }
+  .mobile-header {
+    display: flex; align-items: center; gap: .5rem;
+    position: sticky; top: 0; z-index: 50;
+    margin: 0 -.75rem; padding: calc(.5rem + env(safe-area-inset-top)) .75rem .5rem;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .mobile-header h1 { font-size: 1.25rem; margin: 0; }
+
+  .bottom-nav {
+    display: flex; justify-content: space-around;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    padding: .35rem .25rem calc(.35rem + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--bg-2) 92%, transparent);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+  }
+  .bottom-nav a {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: .35rem 0; font-size: .7rem; color: var(--text-3); border-radius: var(--radius);
+  }
+  .bottom-nav a.active { color: var(--text); }
+  .bottom-nav a.active svg { stroke: #8b6bb0; }
+
+  .update-banner { bottom: calc(78px + env(safe-area-inset-bottom)); }
+}

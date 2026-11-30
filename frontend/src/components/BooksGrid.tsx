@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { peekPendingShare, clearPendingShare } from '../share';
 import { Search, Grid3X3, List, Plus } from 'lucide-react';
 import { useBooks, useLists } from '../api/hooks';
 import { BookCard } from './BookCard';
@@ -17,9 +18,10 @@ export function BooksGrid({ view }: Props) {
   const [sortBy, setSortBy] = useState<BookFilters['sort_by']>('date_added');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
-  const [editBook, setEditBook] = useState<Book | null | undefined>(undefined); // undefined = closed
+  const [editBook, setEditBook] = useState<Book | null | undefined>(() => (peekPendingShare() ? null : undefined)); // undefined = closed
   const [filterTag, setFilterTag] = useState('');
   const { data: lists } = useLists();
+  const [sharedUrl, setSharedUrl] = useState<string | null>(() => peekPendingShare());
 
   const filters: BookFilters = {
     search: search || undefined,
@@ -135,7 +137,7 @@ export function BooksGrid({ view }: Props) {
 
       {/* Modal */}
       {editBook !== undefined && (
-        <BookFormModal book={editBook} onClose={() => setEditBook(undefined)} />
+        <BookFormModal book={editBook} initialArchiveUrl={sharedUrl} onClose={() => { setEditBook(undefined); setSharedUrl(null); clearPendingShare(); }} />
       )}
     </div>
   );

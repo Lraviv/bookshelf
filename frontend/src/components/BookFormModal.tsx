@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import { X, Plus, Tag, Sparkles, Loader2 } from 'lucide-react';
-import type { Book, BookCreate, BookStatus } from '../api/client';
+import { useEffect, useRef, useState } from 'react';
+import { X, Plus, Tag, Sparkles, Loader2, ImagePlus } from 'lucide-react';
+import { archiveEnabled } from '../api/archive';
+import { toCompactDataUrl, type Book, type BookCreate, type BookStatus } from '../api/client';
 import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover, useStats } from '../api/hooks';
 import { StarRating } from './StarRating';
 import styles from './BookFormModal.module.css';
@@ -8,6 +9,8 @@ import toast from 'react-hot-toast';
 
 interface Props {
   book?: Book | null;
+  /** Pre-fill and auto-run the Archive import (e.g. from the Android share sheet). */
+  initialArchiveUrl?: string | null;
   onClose: () => void;
 }
 
@@ -18,16 +21,29 @@ const EMPTY: BookCreate = {
   notes: '', page_count: undefined, language: '',
 };
 
-export function BookFormModal({ book, onClose }: Props) {
+export function BookFormModal({ book, initialArchiveUrl, onClose }: Props) {
   const [form, setForm] = useState<BookCreate>(EMPTY);
   const [tagInput, setTagInput] = useState('');
-  const [archiveUrl, setArchiveUrl] = useState('');
-  const [showImport, setShowImport] = useState(false);
+  const [archiveUrl, setArchiveUrl] = useState(initialArchiveUrl ?? '');
+  const [showImport, setShowImport] = useState(!!initialArchiveUrl);
   const create = useCreateBook();
   const update = useUpdateBook();
   const scrape = useScrapeArchive();
   const generateCover = useGenerateCover();
   const { data: stats } = useStats();
+  const coverFileRef = useRef<HTMLInputElement>(null);
+  const autoImported = useRef(false);
+
+  const handleCoverFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      set('cover_url', await toCompactDataUrl(f));
+    } catch {
+      toast.error('Could not read that image');
+    }
+  };
 
   useEffect(() => {
     if (book) {
@@ -51,6 +67,7 @@ export function BookFormModal({ book, onClose }: Props) {
       setForm(EMPTY);
     }
   }, [book]);
+
 
   const set = (k: keyof BookCreate, v: unknown) =>
     setForm(f => ({ ...f, [k]: v }));
@@ -85,10 +102,11 @@ export function BookFormModal({ book, onClose }: Props) {
 
   const isPending = create.isPending || update.isPending || scrape.isPending;
 
-  const handleImportArchive = async () => {
-    if (!archiveUrl.trim()) return;
+  const handleImportArchive = async (urlArg?: string) => {
+    const target = (urlArg ?? archiveUrl).trim();
+    if (!target) return;
     try {
-      const data = await scrape.mutateAsync(archiveUrl.trim());
+      const data = await scrape.mutateAsync(target);
       setForm(f => ({
         ...f,
         ...data,
@@ -102,6 +120,14 @@ export function BookFormModal({ book, onClose }: Props) {
     }
   };
 
+  useEffect(() => {
+    if (!book && archiveEnabled && initialArchiveUrl && !autoImported.current) {
+      autoImported.current = true;
+      void handleImportArchive(initialArchiveUrl);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialArchiveUrl, book]);
+
   const handleGenerateAiCover = async () => {
     let baseSubject = form.description ? form.description.substring(0, 300) : form.title;
     if (!baseSubject) baseSubject = 'beautiful book';
@@ -113,13 +139,13 @@ export function BookFormModal({ book, onClose }: Props) {
     const cleanSubject = baseSubject.replace(/[^a-zA-Z0-9\s,.-]/g, ' ').trim();
     const prompt = `Beautiful aesthetic book cover illustration about: ${cleanSubject}. High quality, vivid colors, highly detailed, centered layout, no text.`;
     
-    const toastId = toast.loading('Generating & downloading AI Cover...');
+    const toastId = toast.loading('Generating AI cover…');
     try {
       const data = await generateCover.mutateAsync(prompt);
       set('cover_url', data.cover_url);
-      toast.success('AI Cover Generated & Ready to save!', { id: toastId });
+      toast.success('Cover ready – save to keep it', { id: toastId });
     } catch (e) {
-      toast.error('Failed to generate AI cover', { id: toastId });
+      toast.error((e as Error).message || 'Failed to generate AI cover', { id: toastId });
     }
   };
 
@@ -132,7 +158,7 @@ export function BookFormModal({ book, onClose }: Props) {
         </div>
 
         <form onSubmit={handleSubmit} className={styles.form}>
-          {!book && (
+          {!book && archiveEnabled && (
             <div className={styles.importToggleContainer}>
               {!showImport ? (
                 <button type="button" className={styles.importToggleBtn} onClick={() => setShowImport(true)}>
@@ -150,14 +176,14 @@ export function BookFormModal({ book, onClose }: Props) {
                     <input
                       value={archiveUrl}
                       onChange={e => setArchiveUrl(e.target.value)}
-                      placeholder="https://archiveofourown.org/works/..."
+                      placeholder="Paste a work link…"
                       type="url"
                       autoFocus
                     />
                     <button
                       type="button"
                       className="btn-primary"
-                      onClick={handleImportArchive}
+                      onClick={() => handleImportArchive()}
                       disabled={scrape.isPending || !archiveUrl.trim()}
                       style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}
                     >
@@ -227,16 +253,31 @@ export function BookFormModal({ book, onClose }: Props) {
             </div>
           </div>
 
+          {form.cover_url && (
+            <img src={form.cover_url} alt="" className={styles.coverPreview} onError={e => (e.currentTarget.style.display = 'none')} />
+          )}
+
           <div className={styles.grid2}>
             <div className={styles.field}>
-              <label>Cover image URL</label>
+              <label>Cover image</label>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <input 
                   style={{ flex: 1, minWidth: 0 }} 
-                  value={form.cover_url} 
-                  onChange={e => set('cover_url', e.target.value)} 
-                  placeholder="https://..." 
+                  value={form.cover_url?.startsWith('data:') ? '(saved image)' : form.cover_url}
+                  onChange={e => set('cover_url', e.target.value)}
+                  onFocus={e => { if (form.cover_url?.startsWith('data:')) e.target.select(); }}
+                  placeholder="https://..."
                 />
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => coverFileRef.current?.click()}
+                  title="Pick a cover from your photos"
+                  style={{ padding: '0 0.6rem', border: '1px solid var(--border-2)', background: 'var(--bg-3)' }}
+                >
+                  <ImagePlus size={16} />
+                </button>
+                <input ref={coverFileRef} type="file" accept="image/*" hidden onChange={handleCoverFile} />
                 <button 
                   type="button" 
                   className="btn-ghost" 

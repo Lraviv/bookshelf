@@ -1,39 +1,11 @@
-import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-export const api = axios.create({ baseURL: API_URL });
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('bookshelf_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+import { getDB, getSetting, type StoredBook, type StoredList } from './db';
+import { fetchArchiveWork } from './archive';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type BookStatus = 'read' | 'reading' | 'want_to_read';
 
-export interface Book {
-  id: number;
-  title: string;
-  author: string;
-  source_site: string;
-  source_url: string | null;
-  rating: number | null;
-  description: string | null;
-  cover_url: string | null;
-  tags: string[];
-  is_favourite: boolean;
-  status: BookStatus;
-  date_read: string | null;
-  date_added: string;
-  notes: string | null;
-  page_count: number | null;
-  language: string | null;
-  list_ids: number[];
-}
+export type Book = StoredBook;
 
 export interface BookCreate {
   title: string;
@@ -54,13 +26,7 @@ export interface BookCreate {
 
 export type BookUpdate = Partial<BookCreate>;
 
-export interface ReadingList {
-  id: number;
-  name: string;
-  description: string | null;
-  color: string;
-  icon: string | null;
-  created_at: string;
+export interface ReadingList extends StoredList {
   book_count: number;
 }
 
@@ -103,85 +69,237 @@ export interface BookFilters {
   limit?: number;
 }
 
-// ─── API calls ────────────────────────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+const nn = <T,>(v: T | undefined | ''): T | null => (v === undefined || v === '' ? null : (v as T));
+
+function applyFields(target: Partial<StoredBook>, data: BookUpdate) {
+  const keys = Object.keys(data) as (keyof BookUpdate)[];
+  for (const k of keys) {
+    const v = data[k];
+    if (k === 'tags') target.tags = (v as string[]) ?? [];
+    else if (k === 'is_favourite') target.is_favourite = !!v;
+    else if (k === 'status') target.status = v as BookStatus;
+    else if (k === 'title' || k === 'author' || k === 'source_site') target[k] = (v as string) ?? '';
+    else (target as Record<string, unknown>)[k] = nn(v as string | number | undefined);
+  }
+}
+
+function compare(a: unknown, b: unknown): number {
+  // nulls always last regardless of direction is handled by caller
+  if (typeof a === 'number' && typeof b === 'number') return a - b;
+  return String(a).localeCompare(String(b), undefined, { sensitivity: 'base' });
+}
+
+// ─── API (local) ─────────────────────────────────────────────────────────────
 
 export const booksApi = {
-  list: (filters: BookFilters = {}) =>
-    api.get<BooksResponse>('/books', { params: filters }).then(r => r.data),
+  async list(filters: BookFilters = {}): Promise<BooksResponse> {
+    const db = await getDB();
+    let items = filters.list_id != null
+      ? await db.getAllFromIndex('books', 'by_list', filters.list_id)
+      : await db.getAll('books');
 
-  get: (id: number) =>
-    api.get<Book>(`/books/${id}`).then(r => r.data),
+    if (filters.search) {
+      const q = filters.search.toLowerCase();
+      items = items.filter(b => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q));
+    }
+    if (filters.status) items = items.filter(b => b.status === filters.status);
+    if (filters.favourite != null) items = items.filter(b => b.is_favourite === filters.favourite);
+    if (filters.tag) {
+      const t = filters.tag.toLowerCase();
+      items = items.filter(b => b.tags.some(x => x.toLowerCase().includes(t)));
+    }
+    if (filters.source) {
+      const s = filters.source.toLowerCase();
+      items = items.filter(b => b.source_site.toLowerCase().includes(s));
+    }
 
-  create: (data: BookCreate) =>
-    api.post<Book>('/books', data).then(r => r.data),
+    const sortBy = filters.sort_by ?? 'date_added';
+    const dir = filters.sort_dir === 'asc' ? 1 : -1;
+    items.sort((a, b) => {
+      const av = a[sortBy], bv = b[sortBy];
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      return compare(av, bv) * dir;
+    });
 
-  update: (id: number, data: BookUpdate) =>
-    api.patch<Book>(`/books/${id}`, data).then(r => r.data),
+    const total = items.length;
+    const skip = filters.skip ?? 0;
+    const limit = filters.limit ?? 10_000;
+    return { items: items.slice(skip, skip + limit), total, skip, limit };
+  },
 
-  delete: (id: number) =>
-    api.delete(`/books/${id}`),
+  async get(id: number): Promise<Book> {
+    const db = await getDB();
+    const b = await db.get('books', id);
+    if (!b) throw new Error('Book not found');
+    return b;
+  },
 
-  toggleFavourite: (id: number) =>
-    api.post<Book>(`/books/${id}/favourite`).then(r => r.data),
+  async create(data: BookCreate): Promise<Book> {
+    const db = await getDB();
+    const rec: Partial<StoredBook> = { date_added: new Date().toISOString(), list_ids: [] };
+    applyFields(rec, data);
+    const full: Omit<StoredBook, 'id'> = {
+      title: '', author: '', source_site: '', source_url: null, rating: null, description: null,
+      cover_url: null, tags: [], is_favourite: false, status: 'read', date_read: null,
+      date_added: rec.date_added!, notes: null, page_count: null, language: null, list_ids: [],
+      ...rec,
+    };
+    const id = await db.add('books', full as StoredBook);
+    return { ...(full as StoredBook), id };
+  },
+
+  async update(id: number, data: BookUpdate): Promise<Book> {
+    const db = await getDB();
+    const b = await db.get('books', id);
+    if (!b) throw new Error('Book not found');
+    applyFields(b, data);
+    await db.put('books', b);
+    return b;
+  },
+
+  async delete(id: number) {
+    const db = await getDB();
+    await db.delete('books', id);
+  },
+
+  async toggleFavourite(id: number): Promise<Book> {
+    const db = await getDB();
+    const b = await db.get('books', id);
+    if (!b) throw new Error('Book not found');
+    b.is_favourite = !b.is_favourite;
+    await db.put('books', b);
+    return b;
+  },
 };
 
 export const listsApi = {
-  getAll: () =>
-    api.get<ReadingList[]>('/lists').then(r => r.data),
+  async getAll(): Promise<ReadingList[]> {
+    const db = await getDB();
+    const lists = await db.getAll('lists');
+    return Promise.all(lists.map(async l => ({
+      ...l,
+      book_count: await db.countFromIndex('books', 'by_list', l.id),
+    })));
+  },
 
-  create: (data: ReadingListCreate) =>
-    api.post<ReadingList>('/lists', data).then(r => r.data),
+  async create(data: ReadingListCreate): Promise<ReadingList> {
+    const db = await getDB();
+    const rec = {
+      name: data.name, description: data.description ?? null, color: data.color,
+      icon: data.icon ?? null, created_at: new Date().toISOString(),
+    };
+    const id = await db.add('lists', rec as StoredList);
+    return { ...rec, id, book_count: 0 };
+  },
 
-  update: (id: number, data: Partial<ReadingListCreate>) =>
-    api.patch<ReadingList>(`/lists/${id}`, data).then(r => r.data),
+  async update(id: number, data: Partial<ReadingListCreate>): Promise<ReadingList> {
+    const db = await getDB();
+    const l = await db.get('lists', id);
+    if (!l) throw new Error('List not found');
+    Object.assign(l, data);
+    await db.put('lists', l);
+    return { ...l, book_count: await db.countFromIndex('books', 'by_list', id) };
+  },
 
-  delete: (id: number) =>
-    api.delete(`/lists/${id}`),
+  async delete(id: number) {
+    const db = await getDB();
+    const tx = db.transaction(['books', 'lists'], 'readwrite');
+    const books = await tx.objectStore('books').index('by_list').getAll(id);
+    for (const b of books) {
+      b.list_ids = b.list_ids.filter(x => x !== id);
+      await tx.objectStore('books').put(b);
+    }
+    await tx.objectStore('lists').delete(id);
+    await tx.done;
+  },
 
-  addBook: (listId: number, bookId: number) =>
-    api.post(`/lists/${listId}/books/${bookId}`),
+  async addBook(listId: number, bookId: number) {
+    const db = await getDB();
+    const b = await db.get('books', bookId);
+    if (!b) throw new Error('Book not found');
+    if (!b.list_ids.includes(listId)) {
+      b.list_ids = [...b.list_ids, listId];
+      await db.put('books', b);
+    }
+  },
 
-  removeBook: (listId: number, bookId: number) =>
-    api.delete(`/lists/${listId}/books/${bookId}`),
+  async removeBook(listId: number, bookId: number) {
+    const db = await getDB();
+    const b = await db.get('books', bookId);
+    if (!b) return;
+    b.list_ids = b.list_ids.filter(x => x !== listId);
+    await db.put('books', b);
+  },
 };
 
 export const statsApi = {
-  get: () => api.get<Stats>('/stats').then(r => r.data),
+  async get(): Promise<Stats> {
+    const db = await getDB();
+    const all = await db.getAll('books');
+    const count = (f: (b: Book) => boolean) => all.filter(f).length;
+    const rated = all.map(b => b.rating).filter((r): r is number => r != null);
+
+    const tally = (keys: string[]) => {
+      const m = new Map<string, number>();
+      for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1);
+      return [...m.entries()].sort((a, b) => b[1] - a[1]);
+    };
+
+    const months = tally(all.map(b => (b.date_read || b.date_added).slice(0, 7)))
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(-12);
+
+    return {
+      total_books: all.length,
+      books_read: count(b => b.status === 'read'),
+      books_reading: count(b => b.status === 'reading'),
+      books_want_to_read: count(b => b.status === 'want_to_read'),
+      favourites: count(b => b.is_favourite),
+      avg_rating: rated.length ? Math.round((rated.reduce((a, b) => a + b, 0) / rated.length) * 100) / 100 : null,
+      top_sources: tally(all.map(b => b.source_site)).slice(0, 5).map(([source, count]) => ({ source, count })),
+      top_tags: tally(all.flatMap(b => b.tags)).slice(0, 10).map(([tag, count]) => ({ tag, count })),
+      books_by_month: months.map(([month, count]) => ({ month, count })),
+    };
+  },
 };
 
-export const scrapeApi = {
-  archive: (url: string) => 
-    api.get<Partial<BookCreate>>('/scrape/archive', { params: { url } }).then(r => r.data),
-  generateCover: (prompt: string) =>
-    api.get<{cover_url: string}>('/generate-cover', { params: { prompt } }).then(r => r.data),
-};
+// ─── Images ──────────────────────────────────────────────────────────────────
 
-export interface User {
-  id: number;
-  username: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  phone: string | null;
-  country_code: string | null;
-  gender: string | null;
-  image_url: string | null;
-  is_verified: boolean;
+/** Downscale an image (blob or URL) to a JPEG data URL so it lives offline in IndexedDB. */
+export async function toCompactDataUrl(src: Blob | string, maxW = 600, maxH = 800): Promise<string> {
+  const url = typeof src === 'string' ? src : URL.createObjectURL(src);
+  try {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, maxW / img.naturalWidth, maxH / img.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } finally {
+    if (typeof src !== 'string') URL.revokeObjectURL(url);
+  }
 }
 
-export type UserUpdate = Partial<Omit<User, 'id' | 'username' | 'is_verified'>>;
+export const scrapeApi = {
+  archive: async (url: string): Promise<Partial<BookCreate>> =>
+    fetchArchiveWork(url, await getSetting<string>('archive_proxy', '')),
 
-export const authApi = {
-  register: (data: Record<string, any>) =>
-    api.post('/auth/register', data).then(r => r.data),
-  login: (data: URLSearchParams) =>
-    api.post<{ access_token: string }>('/auth/token', data, {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-    }).then(r => r.data),
-  verifyEmail: (token: string) =>
-    api.get('/auth/verify-email', { params: { token } }).then(r => r.data),
-  getMe: () =>
-    api.get<User>('/auth/me').then(r => r.data),
-  updateMe: (data: UserUpdate) =>
-    api.patch<User>('/auth/me', data).then(r => r.data),
+  /** Generate a cover with Pollinations directly from the browser and keep a local copy. */
+  async generateCover(prompt: string): Promise<{ cover_url: string }> {
+    const seed = Math.floor(Math.random() * 1e6);
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=600&height=800&nologo=true&seed=${seed}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Pollinations returned ${res.status}`);
+    const blob = await res.blob();
+    if (!blob.type.startsWith('image/')) throw new Error('Pollinations did not return an image');
+    return { cover_url: await toCompactDataUrl(blob) };
+  },
 };

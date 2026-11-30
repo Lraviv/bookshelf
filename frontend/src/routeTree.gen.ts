@@ -9,10 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as SettingsRouteImport } from './routes/settings'
-import { Route as RegisterRouteImport } from './routes/register'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ListsListIdRouteImport } from './routes/lists.$listId'
 import { Route as BooksWantRouteImport } from './routes/books.want'
@@ -20,24 +17,9 @@ import { Route as BooksReadingRouteImport } from './routes/books.reading'
 import { Route as BooksFavouritesRouteImport } from './routes/books.favourites'
 import { Route as BooksAllRouteImport } from './routes/books.all'
 
-const VerifyEmailRoute = VerifyEmailRouteImport.update({
-  id: '/verify-email',
-  path: '/verify-email',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RegisterRoute = RegisterRouteImport.update({
-  id: '/register',
-  path: '/register',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -73,10 +55,7 @@ const BooksAllRoute = BooksAllRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/login': typeof LoginRoute
-  '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
-  '/verify-email': typeof VerifyEmailRoute
   '/books/all': typeof BooksAllRoute
   '/books/favourites': typeof BooksFavouritesRoute
   '/books/reading': typeof BooksReadingRoute
@@ -85,10 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/login': typeof LoginRoute
-  '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
-  '/verify-email': typeof VerifyEmailRoute
   '/books/all': typeof BooksAllRoute
   '/books/favourites': typeof BooksFavouritesRoute
   '/books/reading': typeof BooksReadingRoute
@@ -98,10 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/login': typeof LoginRoute
-  '/register': typeof RegisterRoute
   '/settings': typeof SettingsRoute
-  '/verify-email': typeof VerifyEmailRoute
   '/books/all': typeof BooksAllRoute
   '/books/favourites': typeof BooksFavouritesRoute
   '/books/reading': typeof BooksReadingRoute
@@ -112,10 +85,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/login'
-    | '/register'
     | '/settings'
-    | '/verify-email'
     | '/books/all'
     | '/books/favourites'
     | '/books/reading'
@@ -124,10 +94,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/login'
-    | '/register'
     | '/settings'
-    | '/verify-email'
     | '/books/all'
     | '/books/favourites'
     | '/books/reading'
@@ -136,10 +103,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/login'
-    | '/register'
     | '/settings'
-    | '/verify-email'
     | '/books/all'
     | '/books/favourites'
     | '/books/reading'
@@ -149,10 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  LoginRoute: typeof LoginRoute
-  RegisterRoute: typeof RegisterRoute
   SettingsRoute: typeof SettingsRoute
-  VerifyEmailRoute: typeof VerifyEmailRoute
   BooksAllRoute: typeof BooksAllRoute
   BooksFavouritesRoute: typeof BooksFavouritesRoute
   BooksReadingRoute: typeof BooksReadingRoute
@@ -162,32 +123,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/verify-email': {
-      id: '/verify-email'
-      path: '/verify-email'
-      fullPath: '/verify-email'
-      preLoaderRoute: typeof VerifyEmailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/settings': {
       id: '/settings'
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/register': {
-      id: '/register'
-      path: '/register'
-      fullPath: '/register'
-      preLoaderRoute: typeof RegisterRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -237,10 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  LoginRoute: LoginRoute,
-  RegisterRoute: RegisterRoute,
   SettingsRoute: SettingsRoute,
-  VerifyEmailRoute: VerifyEmailRoute,
   BooksAllRoute: BooksAllRoute,
   BooksFavouritesRoute: BooksFavouritesRoute,
   BooksReadingRoute: BooksReadingRoute,

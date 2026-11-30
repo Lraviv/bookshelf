@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { BookOpen, Clock, Bookmark, BarChart2, Plus, Trash2, Heart, List as ListIcon, X, LogOut, Settings, User as UserIcon, Smile, Star, Zap, Coffee, Ghost, Cat, Dog, Moon, Sun, Music, Camera, Gamepad2, ChevronLeft, ChevronRight } from 'lucide-react';
-import { Link, useRouter } from '@tanstack/react-router';
-import { useLists, useCreateList, useDeleteList, useMe } from '../api/hooks';
-import { useAuth } from '../context/AuthContext';
+import { BookOpen, Clock, Bookmark, BarChart2, Plus, Trash2, Heart, List as ListIcon, X, Settings, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Link, useRouter, useRouterState } from '@tanstack/react-router';
+import { useLists, useCreateList, useDeleteList } from '../api/hooks';
 import styles from './Sidebar.module.css';
 
 interface Props {
@@ -10,34 +9,15 @@ interface Props {
   onCloseMobile?: () => void;
 }
 
-const PREDEFINED_ICONS = [
-  { id: 'User', icon: <UserIcon size={20} /> },
-  { id: 'Smile', icon: <Smile size={20} /> },
-  { id: 'Star', icon: <Star size={20} /> },
-  { id: 'Heart', icon: <Heart size={20} /> },
-  { id: 'Zap', icon: <Zap size={20} /> },
-  { id: 'Coffee', icon: <Coffee size={20} /> },
-  { id: 'Ghost', icon: <Ghost size={20} /> },
-  { id: 'Cat', icon: <Cat size={20} /> },
-  { id: 'Dog', icon: <Dog size={20} /> },
-  { id: 'Moon', icon: <Moon size={20} /> },
-  { id: 'Sun', icon: <Sun size={20} /> },
-  { id: 'Music', icon: <Music size={20} /> },
-  { id: 'Camera', icon: <Camera size={20} /> },
-  { id: 'Gamepad2', icon: <Gamepad2 size={20} /> },
-  { id: 'BookOpen', icon: <BookOpen size={20} /> },
-];
-
 export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
   const { data: lists } = useLists();
-  const { data: user } = useMe();
   const createList = useCreateList();
   const deleteList = useDeleteList();
   const [newListName, setNewListName] = useState('');
   const [showNewList, setShowNewList] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const router = useRouter();
-  const { logout } = useAuth();
+  const pathname = useRouterState({ select: st => st.location.pathname });
 
   // Soft pastel colors for lists
   const LIST_COLORS = ['#d1bfe3', '#b4d3b2', '#b3cde3', '#f4b3b3', '#fce4b4', '#e2d5f0'];
@@ -155,7 +135,7 @@ export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
                     e.stopPropagation();
                     if (confirm(`Delete list "${list.name}"?`)) {
                       deleteList.mutate(list.id);
-                      if (window.location.pathname === `/lists/${list.id}`) {
+                      if (pathname === `/lists/${list.id}`) {
                         router.navigate({ to: '/' });
                       }
                     }
@@ -170,46 +150,16 @@ export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
         </div>
 
         <div className={styles.userDetails} style={{ marginTop: 'auto', paddingTop: '1rem', borderTop: '1px solid var(--border)', width: '100%' }}>
-          {user && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', padding: '0.8rem 0.5rem', marginBottom: '0.5rem', background: 'var(--bg-2)', borderRadius: 'var(--radius)' }}>
-              <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'var(--bg)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
-                {user.image_url?.startsWith('icon:') ? (
-                  PREDEFINED_ICONS.find(i => i.id === user.image_url?.split(':')[1])?.icon || <UserIcon size={20} />
-                ) : user.image_url ? (
-                  <img src={user.image_url} alt="User avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  <UserIcon size={20} />
-                )}
-              </div>
-              <div style={{ flex: 1, overflow: 'hidden' }}>
-                <div style={{ fontSize: '0.9rem', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {user.first_name} {user.last_name}
-                </div>
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  @{user.username}
-                </div>
-              </div>
-            </div>
-          )}
-          
           <Link
             to="/settings"
             className="btn-ghost"
             activeProps={{ className: styles.active }}
             onClick={onCloseMobile}
-            title={isCollapsed ? "Account Settings" : undefined}
+            title={isCollapsed ? "Settings & backup" : undefined}
             style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-2)', padding: '0.5rem', textDecoration: 'none', marginBottom: '0.2rem', justifyContent: isCollapsed ? 'center' : 'flex-start' }}
           >
-            <Settings size={16} style={{ flexShrink: 0 }} /> {!isCollapsed && <span>Account Settings</span>}
+            <Settings size={16} style={{ flexShrink: 0 }} /> {!isCollapsed && <span>Settings & backup</span>}
           </Link>
-          <button 
-            onClick={() => logout()} 
-            className="btn-ghost" 
-            title={isCollapsed ? "Logout" : undefined}
-            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-2)', padding: '0.5rem', justifyContent: isCollapsed ? 'center' : 'flex-start' }}
-          >
-            <LogOut size={16} style={{ flexShrink: 0 }} /> {!isCollapsed && <span>Logout</span>}
-          </button>
         </div>
       </aside>
     </>
