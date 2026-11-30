@@ -36,7 +36,7 @@ export function normalizeArchiveUrl(input: string): string {
   if (!archiveEnabled) throw new Error('Archive import is not configured');
   const m = input.match(new RegExp(`https?://(?:www\\.)?${escapeRe(ARCHIVE_HOST)}/works/\\d+`));
   if (!m) throw new Error('That doesn\'t look like an Archive work link');
-  return `${m[0].replace('www.', '')}?view_adult=true`;
+  return `${m[0].replace('www.', '')}?view_full_work=true&view_adult=true`;
 }
 
 const proxyName = (p: string) => { try { return new URL(p.replace('{url}', '')).hostname; } catch { return p; } };
@@ -78,7 +78,7 @@ async function fetchHtml(target: string, customProxy: string): Promise<string> {
 
 /** Settings → "Test connection": try each proxy on a real work page and report. */
 export async function testArchiveConnection(customProxy: string, workUrl?: string) {
-  const target = workUrl ? normalizeArchiveUrl(workUrl) : `https://${ARCHIVE_HOST}/works/56443399?view_adult=true`;
+  const target = workUrl ? normalizeArchiveUrl(workUrl) : `https://${ARCHIVE_HOST}/works/56443399?view_full_work=true&view_adult=true`;
   const proxies = [customProxy.trim(), ...PUBLIC_PROXIES].filter(Boolean);
   return Promise.all(proxies.map(async p => {
     const t0 = performance.now();
@@ -99,6 +99,7 @@ export function parseArchiveHtml(html: string, sourceUrl: string): ArchiveWork {
   const text = (sel: string) => doc.querySelector(sel)?.textContent?.trim() ?? '';
 
   const title = text('h2.title.heading');
+  if (!title && /Adult Content Warning/i.test(html)) throw new Error('The site showed its adult-content warning instead of the work');
   if (!title) throw new Error('Couldn\'t read this Archive page (it may be locked to logged-in users)');
 
   const author = text('a[rel="author"]') || text('h3.byline.heading');
@@ -127,7 +128,7 @@ export function parseArchiveHtml(html: string, sourceUrl: string): ArchiveWork {
     title,
     author,
     source_site: 'Archive',
-    source_url: sourceUrl.replace('?view_adult=true', ''),
+    source_url: sourceUrl.split('?')[0],
     description,
     tags: tags.slice(0, 10),
     page_count: Number.isFinite(words) ? Math.max(1, Math.floor(words / 250)) : undefined,
