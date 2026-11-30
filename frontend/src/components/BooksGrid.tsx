@@ -3,6 +3,7 @@ import { peekPendingShare, clearPendingShare } from '../share';
 import { Search, Grid3X3, List, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { useBooks, useLists } from '../api/hooks';
 import { UpdateCheck } from './UpdateCheck';
+import { usePersistentState } from '../usePersistentState';
 import { FiltersSheet, EMPTY_FILTERS, countActive, toBookFilters, type AdvancedFilters } from './FiltersSheet';
 import { BookCard } from './BookCard';
 import { BookFormModal } from './BookFormModal';
@@ -17,13 +18,32 @@ interface Props {
   initialTags?: string[];
 }
 
+/** Stable id for a page, used to remember its filters. */
+function viewId(v: View): string {
+  switch (v.type) {
+    case 'list': case 'character': return `${v.type}:${v.id}`;
+    case 'ship': return `ship:${v.ids.join('-')}`;
+    case 'author': return `author:${v.name.toLowerCase()}`;
+    default: return v.type;
+  }
+}
+
 export function BooksGrid({ view, initialTags }: Props) {
   const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState<BookFilters['sort_by']>('date_added');
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
-  const [layout, setLayout] = useState<'grid' | 'list'>('grid');
+  // Filters & sort are remembered per page (survive refreshes); layout is remembered app-wide.
+  // A trope tapped on a ship/character page is a temporary view, so it isn't saved.
+  const viewKey = initialTags?.length ? null : `bookshelf_view:${viewId(view)}`;
+  const [prefs, setPrefs] = usePersistentState<{ sortBy: BookFilters['sort_by']; sortDir: 'asc' | 'desc'; adv: AdvancedFilters }>(
+    viewKey, () => ({ sortBy: 'date_added', sortDir: 'desc', adv: { ...EMPTY_FILTERS, tags: initialTags ?? [] } }),
+  );
+  const { sortBy, sortDir } = prefs;
+  const setSortBy = (v: BookFilters['sort_by']) => setPrefs(p => ({ ...p, sortBy: v }));
+  const setSortDir = (v: 'asc' | 'desc') => setPrefs(p => ({ ...p, sortDir: v }));
+  const [layout, setLayout] = usePersistentState<'grid' | 'list'>('bookshelf_layout', 'grid');
   const [editBook, setEditBook] = useState<Book | null | undefined>(() => (peekPendingShare() ? null : undefined)); // undefined = closed
-  const [adv, setAdv] = useState<AdvancedFilters>(() => ({ ...EMPTY_FILTERS, tags: initialTags ?? [] }));
+  const savedAdv: AdvancedFilters = { ...EMPTY_FILTERS, ...prefs.adv };
+  const setAdv = (v: AdvancedFilters | ((a: AdvancedFilters) => AdvancedFilters)) =>
+    setPrefs(p => ({ ...p, adv: typeof v === 'function' ? v({ ...EMPTY_FILTERS, ...p.adv }) : v }));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const charMap = useCharacterMap();
   const { data: lists } = useLists();
@@ -43,6 +63,10 @@ export function BooksGrid({ view, initialTags }: Props) {
     with_characters: view.type === 'ship' ? view.ids : undefined,
     author: view.type === 'author' ? view.name : undefined,
   };
+  // Ignore remembered characters that have since been deleted
+  const adv: AdvancedFilters = charMap.size
+    ? { ...savedAdv, characters: savedAdv.characters.filter(id => charMap.has(id)) }
+    : savedAdv;
   const filters = toBookFilters(adv, baseFilters);
   const activeCount = countActive(adv);
   const STATUS_LABEL: Record<string, string> = { read: 'Read', reading: 'Reading', want_to_read: 'Want to read', incomplete: 'Incomplete' };
