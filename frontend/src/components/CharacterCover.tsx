@@ -3,29 +3,33 @@ import styles from './CharacterCover.module.css';
 
 type C = { id: number; name: string; photo: string | null };
 
-/** Book cover made of its characters: full image for one, a diagonal split for a pair, a grid for more. */
+/**
+ * Cover for books without an image: the characters' portraits as circles on a soft
+ * gradient made from their colours. A pair gets a little heart between them.
+ */
 export function CharacterCover({ characters }: { characters: C[] }) {
-  const shown = characters.slice(0, 4);
-  const layout = shown.length === 1 ? styles.one : shown.length === 2 ? styles.two : shown.length === 3 ? styles.three : styles.four;
+  const shown = characters.slice(0, 3);
+  const extra = characters.length - shown.length;
+  const colors = shown.map(c => colorFor(c.name));
+  const bg = colors.length === 1
+    ? `radial-gradient(120% 90% at 50% 20%, color-mix(in srgb, ${colors[0]} 55%, var(--bg-2)), color-mix(in srgb, ${colors[0]} 85%, var(--bg-3)))`
+    : `linear-gradient(120deg, ${colors.map((c, i) => `color-mix(in srgb, ${c} 70%, var(--bg-2)) ${Math.round((i / (colors.length - 1)) * 100)}%`).join(', ')})`;
+  const size = shown.length === 1 ? 'lg' : shown.length === 2 ? 'md' : 'sm';
 
   return (
-    <div className={`${styles.cover} ${layout}`} role="img" aria-label={`Cover: ${characters.map(c => c.name).join(' and ')}`}>
-      {shown.map((c, i) => (
-        <div key={c.id} className={`${styles.pane} ${styles['p' + i]}`} style={{ background: colorFor(c.name) }}>
-          {c.photo
-            ? <img src={c.photo} alt="" loading="lazy" />
-            : <span className={styles.initials}>{initials(c.name)}</span>}
-        </div>
-      ))}
-      {shown.length === 2 && (
-        <>
-          <svg className={styles.divider} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-            <line x1="60" y1="0" x2="40" y2="100" />
-          </svg>
-          <span className={styles.heart} aria-hidden>♥</span>
-        </>
-      )}
-      {characters.length > 4 && <span className={styles.more}>+{characters.length - 4}</span>}
+    <div className={styles.cover} style={{ background: bg }} role="img" aria-label={`Cover: ${characters.map(c => c.name).join(' and ')}`}>
+      <span className={styles.glow} aria-hidden />
+      <div className={`${styles.row} ${styles[size]}`}>
+        {shown.map((c, i) => (
+          <span key={c.id} className={styles.item} style={{ zIndex: shown.length - i }}>
+            {c.photo
+              ? <img src={c.photo} alt="" loading="lazy" className={styles.portrait} />
+              : <span className={`${styles.portrait} ${styles.initials}`} style={{ background: colors[i] }}>{initials(c.name)}</span>}
+            {shown.length === 2 && i === 0 && <span className={styles.heart} aria-hidden>♥</span>}
+          </span>
+        ))}
+        {extra > 0 && <span className={`${styles.portrait} ${styles.more}`}>+{extra}</span>}
+      </div>
     </div>
   );
 }
