@@ -1,4 +1,5 @@
-import { Heart, ExternalLink, Trash2, Pencil, BookOpen } from 'lucide-react';
+import { Heart, ExternalLink, Trash2, Pencil, BookOpen, Repeat } from 'lucide-react';
+import { ProgressBar, showsProgress } from './ProgressBar';
 import type { Book } from '../api/client';
 import { useToggleFavourite, useDeleteBook, useCharacterMap, charactersOf } from '../api/hooks';
 import { CharacterStack } from './CharacterAvatar';
@@ -57,11 +58,18 @@ export function BookCard({ book, onEdit }: Props) {
           <span className={styles.statusBadge} style={{ color: status.color, background: status.bg, borderColor: 'transparent' }}>
             {status.label}
           </span>
+          {(book.times_read ?? 0) > 1 && (
+            <span className={styles.rereadBadge} title={`Read ${book.times_read} times`} aria-label={`Read ${book.times_read} times`}>
+              <Repeat size={12} strokeWidth={2.5} /> ×{book.times_read}
+            </span>
+          )}
           <span className={styles.source}>{book.source_site}</span>
         </div>
 
         <h2 className={styles.title} dir="auto">{book.title}</h2>
         <p className={styles.author}>{book.author}</p>
+
+        {showsProgress(book) && <ProgressBar book={book} />}
 
         {book.rating !== null && (
           <StarRating value={book.rating} readOnly size={14} />

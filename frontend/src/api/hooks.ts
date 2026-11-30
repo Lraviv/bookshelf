@@ -174,3 +174,34 @@ export const useSetShipName = () => {
 
 export const useFacets = () =>
   useQuery({ queryKey: ['books', 'facets'], queryFn: getFacets });
+
+// ─── Progress & rereads ──────────────────────────────────────────────────────
+
+const invalidateBooks = (qc: ReturnType<typeof useQueryClient>) => {
+  qc.invalidateQueries({ queryKey: ['books'] });
+  qc.invalidateQueries({ queryKey: ['stats'] });
+};
+
+export const useBumpProgress = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, delta }: { id: number; delta: number }) => booksApi.bumpProgress(id, delta),
+    onSuccess: () => invalidateBooks(qc),
+  });
+};
+
+export const useFinishBook = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => booksApi.finish(id),
+    onSuccess: () => { invalidateBooks(qc); toast.success('Marked as read 🎉'); },
+  });
+};
+
+export const useStartReread = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => booksApi.startReread(id),
+    onSuccess: () => { invalidateBooks(qc); toast.success('Reread started – back to chapter 0'); },
+  });
+};

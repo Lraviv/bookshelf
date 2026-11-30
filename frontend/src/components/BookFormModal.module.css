@@ -242,3 +242,31 @@
     transform: rotate(360deg);
   }
 }
+
+/* Progress & rereads */
+.progressBox {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  padding: 16px; border-radius: var(--radius); background: var(--bg-3);
+}
+.stepperRow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stepper {
+  display: inline-flex; align-items: center; border-radius: 12px; background: var(--bg-2);
+  border: 1px solid var(--border); overflow: hidden;
+}
+.stepper button {
+  width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--text); border-radius: 0; padding: 0;
+}
+.stepper button:active { background: var(--bg-3); }
+.stepper input, .stepper output {
+  width: 52px; text-align: center; border: none; background: transparent; padding: 0;
+  font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--text);
+}
+.stepper input:focus { box-shadow: none; background: transparent; }
+.of { color: var(--text-2); font-size: 14px; }
+.totalInput { width: 72px !important; text-align: center; min-height: 44px; }
+.hint { color: var(--text-3); font-size: 12px; }
+.rereadBtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+@media (max-width: 768px) {
+  .progressBox { grid-template-columns: 1fr; }
+}

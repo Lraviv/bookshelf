@@ -100,6 +100,22 @@ export function StatsPage() {
         </div>
       )}
 
+      {/* Most reread */}
+      {stats.most_reread.length > 0 && (
+        <div className={styles.card}>
+          <h2 className={styles.cardTitle}>Most reread</h2>
+          <ol style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {stats.most_reread.map((b, i) => (
+              <li key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span style={{ width: 20, color: 'var(--text-3)', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
+                <span dir="auto" style={{ flex: 1, minWidth: 0, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.title}</span>
+                <span style={{ fontWeight: 800, color: 'var(--st-reading-fg)', background: 'var(--st-reading-bg)', borderRadius: 20, padding: '2px 10px', fontVariantNumeric: 'tabular-nums' }}>×{b.times_read}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
       {/* Top ships */}
       {stats.top_ships.length > 0 && (
         <div className={styles.card}>

@@ -203,6 +203,7 @@ export function BooksGrid({ view }: Props) {
 import { Heart, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import { useToggleFavourite, useDeleteBook, useCharacterMap, charactersOf } from '../api/hooks';
 import { CharacterStack } from './CharacterAvatar';
+import { showsProgress } from './ProgressBar';
 import { StarRating } from './StarRating';
 
 function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }) {
@@ -219,7 +220,7 @@ function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }
       <div className={styles.listRowMainWrap}>
         <div className={styles.listRowMain}>
           <span className={styles.listRowTitle}>{book.title}</span>
-          <span className={styles.listRowAuthor}>{book.author}</span>
+          <span className={styles.listRowAuthor}>{book.author}{showsProgress(book) ? ` · Ch ${book.chapters_read ?? 0}${book.chapters_total ? '/' + book.chapters_total : ''}` : ''}{(book.times_read ?? 0) > 1 ? ` · ×${book.times_read}` : ''}</span>
         </div>
         <CharacterStack characters={characters} size={24} />
       </div>
