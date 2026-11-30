@@ -349,3 +349,12 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 .proxy-tests .ok svg { color: var(--ok); }
 .proxy-tests .bad svg { color: var(--danger); }
 .proxy-tests .proxy-summary { font-weight: 700; margin-top: 4px; }
+
+/* iOS Safari renders date inputs wider than other fields – force them to fit */
+input[type="date"] {
+  -webkit-appearance: none; appearance: none;
+  display: block; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box;
+  text-align: start; min-height: 44px;
+}
+input[type="date"]::-webkit-date-and-time-value { text-align: start; margin: 0; }
+input[type="date"]::-webkit-calendar-picker-indicator { opacity: .6; }
