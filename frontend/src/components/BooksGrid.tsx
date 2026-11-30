@@ -8,7 +8,7 @@ import { BookFormModal } from './BookFormModal';
 import type { Book, BookFilters } from '../api/client';
 import styles from './BooksGrid.module.css';
 
-export type View = { type: 'all' | 'favourites' | 'reading' | 'want' | 'stats' } | { type: 'list'; id: number } | { type: 'character'; id: number; name?: string } | { type: 'ship'; ids: [number, number]; name?: string };
+export type View = { type: 'all' | 'favourites' | 'reading' | 'want' | 'incomplete' | 'stats' } | { type: 'list'; id: number } | { type: 'character'; id: number; name?: string } | { type: 'ship'; ids: [number, number]; name?: string };
 
 interface Props {
   view: View;
@@ -33,6 +33,7 @@ export function BooksGrid({ view }: Props) {
     favourite: view.type === 'favourites' ? true : undefined,
     status: view.type === 'reading' ? 'reading'
       : view.type === 'want' ? 'want_to_read'
+      : view.type === 'incomplete' ? 'incomplete'
         : undefined,
     list_id: view.type === 'list' ? view.id : undefined,
     character_id: view.type === 'character' ? view.id : undefined,
@@ -40,7 +41,7 @@ export function BooksGrid({ view }: Props) {
   };
   const filters = toBookFilters(adv, baseFilters);
   const activeCount = countActive(adv);
-  const STATUS_LABEL: Record<string, string> = { read: 'Read', reading: 'Reading', want_to_read: 'Want to read' };
+  const STATUS_LABEL: Record<string, string> = { read: 'Read', reading: 'Reading', want_to_read: 'Want to read', incomplete: 'Incomplete' };
   const activeChips: { key: string; label: string; remove: () => void }[] = [
     ...adv.statuses.map(s => ({ key: 's' + s, label: STATUS_LABEL[s], remove: () => setAdv(a => ({ ...a, statuses: a.statuses.filter(x => x !== s) })) })),
     ...(adv.minRating != null ? [{ key: 'r', label: `★ ${adv.minRating}${adv.minRating < 5 ? '+' : ''}`, remove: () => setAdv(a => ({ ...a, minRating: null })) }] : []),
@@ -64,6 +65,7 @@ export function BooksGrid({ view }: Props) {
       : view.type === 'favourites' ? 'Favourites'
         : view.type === 'reading' ? 'Currently Reading'
           : view.type === 'want' ? 'Want to Read'
+          : view.type === 'incomplete' ? 'Incomplete'
             : view.type === 'character' ? `Books with ${view.name ?? 'this character'}`
             : view.type === 'ship' ? 'Their fics'
               : listName ?? 'List';
@@ -187,7 +189,7 @@ export function BooksGrid({ view }: Props) {
         <FiltersSheet
           value={adv}
           base={baseFilters}
-          hideStatus={view.type === 'reading' || view.type === 'want'}
+          hideStatus={view.type === 'reading' || view.type === 'want' || view.type === 'incomplete'}
           hideFavourite={view.type === 'favourites'}
           onApply={setAdv}
           onClose={() => setFiltersOpen(false)}
@@ -208,7 +210,7 @@ function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }
   const del = useDeleteBook();
   const characters = charactersOf(book.character_ids, useCharacterMap());
   const STATUS_COLOR: Record<string, string> = {
-    read: 'var(--green)', reading: 'var(--accent)', want_to_read: 'var(--blue)',
+    read: 'var(--green)', reading: 'var(--accent)', want_to_read: 'var(--blue)', incomplete: 'var(--yellow)',
   };
 
   return (

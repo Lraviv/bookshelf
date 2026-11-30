@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { BookOpen, Clock, Bookmark, BarChart2, Plus, Trash2, Heart, List as ListIcon, X, Settings, ChevronLeft, ChevronRight, Users } from 'lucide-react';
+import { BookOpen, Clock, Bookmark, BarChart2, Plus, Trash2, Heart, List as ListIcon, X, Settings, ChevronLeft, ChevronRight, Users, CircleDashed } from 'lucide-react';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import { useLists, useCreateList, useDeleteList } from '../api/hooks';
+import { useEscape } from '../useEscape';
 import styles from './Sidebar.module.css';
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
+  useEscape(() => onCloseMobile?.(), !!isOpenMobile);
   const { data: lists } = useLists();
   const createList = useCreateList();
   const deleteList = useDeleteList();
@@ -72,6 +74,7 @@ export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
           {navItem('/books/all', <ListIcon size={16} />, 'All books')}
           {navItem('/books/reading', <Clock size={16} />, 'Reading')}
           {navItem('/books/want', <Bookmark size={16} />, 'Want to read')}
+          {navItem('/books/incomplete', <CircleDashed size={16} />, 'Incomplete')}
           {navItem('/books/favourites', <Heart size={16} />, 'Favourites')}
           {navItem('/characters', <Users size={16} />, 'Characters')}
         </nav>

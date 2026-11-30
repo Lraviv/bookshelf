@@ -2,7 +2,7 @@ import { useStats } from '../api/hooks';
 import { Link } from '@tanstack/react-router';
 import { CharacterAvatar } from './CharacterAvatar';
 import { ShipCards } from './ShipCards';
-import { BookOpen, Heart, Star, Clock, Bookmark } from 'lucide-react';
+import { BookOpen, Heart, Star, Clock, Bookmark, CircleDashed } from 'lucide-react';
 import styles from './StatsPage.module.css';
 
 export function StatsPage() {
@@ -22,6 +22,7 @@ export function StatsPage() {
         <KPI icon={<BookOpen size={18} />} label="Total books" value={stats.total_books} color="var(--accent)" />
         <KPI icon={<Clock size={18} />} label="Currently reading" value={stats.books_reading} color="var(--blue)" />
         <KPI icon={<Bookmark size={18} />} label="Want to read" value={stats.books_want_to_read} color="var(--green)" />
+        <KPI icon={<CircleDashed size={18} />} label="Incomplete" value={stats.books_incomplete} color="var(--yellow)" />
         <KPI icon={<Heart size={18} />} label="Favourites" value={stats.favourites} color="var(--red)" />
         <KPI
           icon={<Star size={18} />}

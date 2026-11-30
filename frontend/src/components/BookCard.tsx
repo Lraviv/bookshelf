@@ -6,9 +6,10 @@ import { StarRating } from './StarRating';
 import styles from './BookCard.module.css';
 
 const STATUS_LABEL: Record<string, { label: string; color: string; bg: string }> = {
-  read: { label: 'Read', color: '#3f6e3c', bg: '#e6f1e5' },
-  reading: { label: 'Reading', color: '#6a4a94', bg: '#efe8f7' },
-  want_to_read: { label: 'Want to read', color: '#3d6385', bg: '#e5eef6' },
+  read: { label: 'Read', color: 'var(--st-read-fg)', bg: 'var(--st-read-bg)' },
+  reading: { label: 'Reading', color: 'var(--st-reading-fg)', bg: 'var(--st-reading-bg)' },
+  want_to_read: { label: 'Want to read', color: 'var(--st-want-fg)', bg: 'var(--st-want-bg)' },
+  incomplete: { label: 'Incomplete', color: 'var(--st-incomplete-fg)', bg: 'var(--st-incomplete-bg)' },
 };
 
 interface Props {

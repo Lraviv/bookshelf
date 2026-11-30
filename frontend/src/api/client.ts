@@ -3,7 +3,7 @@ import { fetchArchiveWork, type ArchiveWork } from './archive';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type BookStatus = 'read' | 'reading' | 'want_to_read';
+export type BookStatus = 'read' | 'reading' | 'want_to_read' | 'incomplete';
 
 export type Book = StoredBook;
 
@@ -43,6 +43,7 @@ export interface Stats {
   books_read: number;
   books_reading: number;
   books_want_to_read: number;
+  books_incomplete: number;
   favourites: number;
   avg_rating: number | null;
   top_sources: { source: string; count: number }[];
@@ -313,6 +314,7 @@ export const statsApi = {
       books_read: count(b => b.status === 'read'),
       books_reading: count(b => b.status === 'reading'),
       books_want_to_read: count(b => b.status === 'want_to_read'),
+      books_incomplete: count(b => b.status === 'incomplete'),
       favourites: count(b => b.is_favourite),
       avg_rating: rated.length ? Math.round((rated.reduce((a, b) => a + b, 0) / rated.length) * 100) / 100 : null,
       top_sources: tally(all.map(b => b.source_site)).slice(0, 5).map(([source, count]) => ({ source, count })),

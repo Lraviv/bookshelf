@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { MEDIA_TYPES, toSquareDataUrl, photoFromUrl, type Character, type MediaType } from '../api/client';
 import { useCharacters, useCreateCharacter, useUpdateCharacter, useDeleteCharacter } from '../api/hooks';
 import { CharacterAvatar } from './CharacterAvatar';
+import { useEscape } from '../useEscape';
 import modal from './BookFormModal.module.css';
 import styles from './Characters.module.css';
 
@@ -19,6 +20,7 @@ export function CharacterFormModal({ character, onClose, onDeleted }: Props) {
   const update = useUpdateCharacter();
   const del = useDeleteCharacter();
   const fileRef = useRef<HTMLInputElement>(null);
+  useEscape(onClose);
 
   const [name, setName] = useState(character?.name ?? '');
   const [photo, setPhoto] = useState<string | null>(character?.photo ?? null);

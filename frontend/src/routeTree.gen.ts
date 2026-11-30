@@ -17,6 +17,7 @@ import { Route as ListsListIdRouteImport } from './routes/lists.$listId'
 import { Route as CharactersCharacterIdRouteImport } from './routes/characters.$characterId'
 import { Route as BooksWantRouteImport } from './routes/books.want'
 import { Route as BooksReadingRouteImport } from './routes/books.reading'
+import { Route as BooksIncompleteRouteImport } from './routes/books.incomplete'
 import { Route as BooksFavouritesRouteImport } from './routes/books.favourites'
 import { Route as BooksAllRouteImport } from './routes/books.all'
 
@@ -60,6 +61,11 @@ const BooksReadingRoute = BooksReadingRouteImport.update({
   path: '/books/reading',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BooksIncompleteRoute = BooksIncompleteRouteImport.update({
+  id: '/books/incomplete',
+  path: '/books/incomplete',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BooksFavouritesRoute = BooksFavouritesRouteImport.update({
   id: '/books/favourites',
   path: '/books/favourites',
@@ -76,6 +82,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/books/all': typeof BooksAllRoute
   '/books/favourites': typeof BooksFavouritesRoute
+  '/books/incomplete': typeof BooksIncompleteRoute
   '/books/reading': typeof BooksReadingRoute
   '/books/want': typeof BooksWantRoute
   '/characters/$characterId': typeof CharactersCharacterIdRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/books/all': typeof BooksAllRoute
   '/books/favourites': typeof BooksFavouritesRoute
+  '/books/incomplete': typeof BooksIncompleteRoute
   '/books/reading': typeof BooksReadingRoute
   '/books/want': typeof BooksWantRoute
   '/characters/$characterId': typeof CharactersCharacterIdRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/books/all': typeof BooksAllRoute
   '/books/favourites': typeof BooksFavouritesRoute
+  '/books/incomplete': typeof BooksIncompleteRoute
   '/books/reading': typeof BooksReadingRoute
   '/books/want': typeof BooksWantRoute
   '/characters/$characterId': typeof CharactersCharacterIdRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/books/all'
     | '/books/favourites'
+    | '/books/incomplete'
     | '/books/reading'
     | '/books/want'
     | '/characters/$characterId'
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/books/all'
     | '/books/favourites'
+    | '/books/incomplete'
     | '/books/reading'
     | '/books/want'
     | '/characters/$characterId'
@@ -139,6 +150,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/books/all'
     | '/books/favourites'
+    | '/books/incomplete'
     | '/books/reading'
     | '/books/want'
     | '/characters/$characterId'
@@ -152,6 +164,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   BooksAllRoute: typeof BooksAllRoute
   BooksFavouritesRoute: typeof BooksFavouritesRoute
+  BooksIncompleteRoute: typeof BooksIncompleteRoute
   BooksReadingRoute: typeof BooksReadingRoute
   BooksWantRoute: typeof BooksWantRoute
   CharactersCharacterIdRoute: typeof CharactersCharacterIdRoute
@@ -218,6 +231,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BooksReadingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/books/incomplete': {
+      id: '/books/incomplete'
+      path: '/books/incomplete'
+      fullPath: '/books/incomplete'
+      preLoaderRoute: typeof BooksIncompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/books/favourites': {
       id: '/books/favourites'
       path: '/books/favourites'
@@ -240,6 +260,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   BooksAllRoute: BooksAllRoute,
   BooksFavouritesRoute: BooksFavouritesRoute,
+  BooksIncompleteRoute: BooksIncompleteRoute,
   BooksReadingRoute: BooksReadingRoute,
   BooksWantRoute: BooksWantRoute,
   CharactersCharacterIdRoute: CharactersCharacterIdRoute,
