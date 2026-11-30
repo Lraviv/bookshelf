@@ -172,13 +172,12 @@ const SettingsPage = () => {
         ) : (
           <>
             <p style={hint}>
-              The Archive doesn't let web apps load its pages directly, so imports go through a proxy. Free public proxies
-              are used by default but are often blocked. For a reliable import, deploy the tiny worker in
-              <code> archive-proxy/</code> to Cloudflare (free) and paste its address here, e.g.
-              <code> https://archive-proxy.you.workers.dev/?url=</code>
+              The Archive doesn't let web apps load its pages directly, so imports go through a proxy. The free public
+              ones are usually blocked, so set up your own (free, ~5 min): deploy <code>archive-proxy/worker.js</code> as a
+              Cloudflare Worker and paste its address here – just <code>https://name.you.workers.dev</code>.
             </p>
             <div style={{ display: 'flex', gap: '.5rem' }}>
-              <input value={proxy} onChange={e => setProxy(e.target.value)} placeholder="Public proxies (default)" inputMode="url" aria-label="Your proxy address" />
+              <input value={proxy} onChange={e => setProxy(e.target.value.trim())} placeholder="https://your-proxy.you.workers.dev" inputMode="url" type="url" aria-label="Your proxy address" />
               <button className="btn-ghost" onClick={saveProxy}>Save</button>
             </div>
             <div>

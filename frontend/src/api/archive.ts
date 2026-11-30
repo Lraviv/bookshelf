@@ -14,15 +14,18 @@ export const archiveEnabled = ARCHIVE_HOST.length > 0;
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// Free public proxies – a last resort; the Archive often blocks them. (corsproxy.io now needs a paid key.)
 const PUBLIC_PROXIES = [
-  'https://corsproxy.io/?url=',
   'https://api.allorigins.win/raw?url=',
   'https://api.codetabs.com/v1/proxy?quest=',
 ];
 
 function buildProxyUrl(proxy: string, target: string) {
   const enc = encodeURIComponent(target);
-  return proxy.includes('{url}') ? proxy.replace('{url}', enc) : proxy + enc;
+  if (proxy.includes('{url}')) return proxy.replace('{url}', enc);
+  // A bare worker address ("https://x.workers.dev") gets "/?url=" added for you
+  if (!proxy.includes('?')) return proxy.replace(/\/+$/, '') + '/?url=' + enc;
+  return proxy + enc;
 }
 
 /** Does this text contain a link to a work on the Archive? */
@@ -41,7 +44,7 @@ const proxyName = (p: string) => { try { return new URL(p.replace('{url}', '')).
 /** Try one proxy; returns the page HTML or throws a short, human reason. */
 async function viaProxy(p: string, target: string): Promise<string> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 15_000);
+  const timer = setTimeout(() => ctrl.abort(), 12_000);
   try {
     const res = await fetch(buildProxyUrl(p, target), { signal: ctrl.signal });
     if (res.status === 403 || res.status === 429) throw new Error(`blocked (HTTP ${res.status})`);
@@ -59,16 +62,18 @@ async function viaProxy(p: string, target: string): Promise<string> {
 }
 
 async function fetchHtml(target: string, customProxy: string): Promise<string> {
-  const proxies = [customProxy.trim(), ...PUBLIC_PROXIES].filter(Boolean);
+  // Your own proxy only (fast, reliable); otherwise race the public ones in parallel.
+  const proxies = customProxy.trim() ? [customProxy.trim()] : PUBLIC_PROXIES;
   const failures: string[] = [];
-  for (const p of proxies) {
-    try {
-      return await viaProxy(p, target);
-    } catch (e) {
+  try {
+    return await Promise.any(proxies.map(p => viaProxy(p, target).catch(e => {
       failures.push(`${proxyName(p)}: ${(e as Error).message}`);
-    }
-  }
-  throw new Error(`Couldn't load the page through any proxy (${failures.join('; ')}). ${customProxy.trim() ? 'Check your proxy in Settings.' : 'Public proxies are often blocked – set up your own proxy in Settings.'}`);
+      throw e;
+    })));
+  } catch { /* all failed */ }
+  throw new Error(customProxy.trim()
+    ? `Your proxy couldn't load the page (${failures.join('; ')}). Check it in Settings → Archive import → Test connection.`
+    : `The free proxies can't reach the Archive (${failures.join('; ')}). Set up your own free proxy – see Settings → Archive import.`);
 }
 
 /** Settings → "Test connection": try each proxy on a real work page and report. */
