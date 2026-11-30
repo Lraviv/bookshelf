@@ -216,8 +216,12 @@ async function apply(local: Flat, target: Flat): Promise<number> {
 // ─── Public API ──────────────────────────────────────────────────────────────
 
 export class NeedsChoiceError extends Error {
-  constructor(public localCount: number, public remoteCount: number) {
+  localCount: number;
+  remoteCount: number;
+  constructor(localCount: number, remoteCount: number) {
     super('Both this device and the synced copy have books – choose which one to keep');
+    this.localCount = localCount;
+    this.remoteCount = remoteCount;
   }
 }
 
