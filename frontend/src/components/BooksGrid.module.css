@@ -265,18 +265,18 @@
   border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-2);
   box-shadow: var(--shadow); color: var(--text); font-weight: 600; white-space: nowrap;
 }
-.filterBtnOn { background: var(--accent); border-color: #b39ad1; color: #3b2a52; }
+.filterBtnOn { background: var(--accent); border-color: var(--accent-border); color: var(--on-accent); }
 .filterCount {
   min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; font-size: 12px;
-  background: #3b2a52; color: #fff; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--on-accent); color: var(--accent); display: inline-flex; align-items: center; justify-content: center;
 }
 .activeFilters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: -8px; }
 .activeChip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px 0 14px;
-  border-radius: 999px; border: 1px solid #b39ad1; background: color-mix(in srgb, var(--accent) 45%, var(--bg-2));
-  color: #3b2a52; font-size: 13px; font-weight: 600;
+  border-radius: 999px; border: 1px solid var(--accent-border); background: color-mix(in srgb, var(--accent) 45%, var(--bg-2));
+  color: var(--on-accent); font-size: 13px; font-weight: 600;
 }
-.clearAll { border: none; background: none; color: #6a4a94; font-weight: 600; font-size: 13px; min-height: 36px; padding: 0 6px; }
+.clearAll { border: none; background: none; color: var(--accent-text); font-weight: 600; font-size: 13px; min-height: 36px; padding: 0 6px; }
 
 @media (max-width: 768px) {
   .filterBtn { min-height: 44px; }

@@ -18,6 +18,7 @@ const STATIC_TITLES: Record<string, string> = {
   '/books/all': 'All books',
   '/books/reading': 'Currently reading',
   '/books/want': 'Want to read',
+  '/books/incomplete': 'Incomplete',
   '/books/favourites': 'Favourites',
   '/characters': 'Characters',
   '/settings': 'Settings',
@@ -53,6 +54,9 @@ const RootComponent = () => {
   const pathname = useRouterState({ select: s => s.location.pathname });
   const router = useRouter();
   const { title, eyebrow, back, dot } = usePageInfo(pathname);
+
+  // Close the menu whenever the page changes (back gesture, links, etc.)
+  useEffect(() => { setIsMobileMenuOpen(false); }, [pathname]);
 
   useEffect(() => {
     document.title = title === 'Bookshelf' ? 'Bookshelf' : `${title} · Bookshelf`;

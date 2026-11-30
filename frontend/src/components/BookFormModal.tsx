@@ -4,6 +4,7 @@ import { archiveEnabled } from '../api/archive';
 import { toCompactDataUrl, type Book, type BookCreate, type BookStatus } from '../api/client';
 import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover, useStats } from '../api/hooks';
 import { CharacterPicker } from './CharacterPicker';
+import { useEscape } from '../useEscape';
 import { StarRating } from './StarRating';
 import styles from './BookFormModal.module.css';
 import toast from 'react-hot-toast';
@@ -28,6 +29,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
   const [form, setForm] = useState<BookCreate>(() => ({ ...EMPTY, character_ids: presetCharacterIds ?? [] }));
   const [tagInput, setTagInput] = useState('');
   const [characterHints, setCharacterHints] = useState<string[]>([]);
+  useEscape(onClose);
   const [archiveUrl, setArchiveUrl] = useState(initialArchiveUrl ?? '');
   const [showImport, setShowImport] = useState(!!initialArchiveUrl);
   const create = useCreateBook();
@@ -244,6 +246,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
                 <option value="read">Read</option>
                 <option value="reading">Reading</option>
                 <option value="want_to_read">Want to read</option>
+                <option value="incomplete">Incomplete (didn't finish)</option>
               </select>
             </div>
             <div className={styles.field}>

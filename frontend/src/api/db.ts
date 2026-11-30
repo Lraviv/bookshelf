@@ -14,7 +14,7 @@ export interface StoredBook {
   cover_url: string | null;
   tags: string[];
   is_favourite: boolean;
-  status: 'read' | 'reading' | 'want_to_read';
+  status: 'read' | 'reading' | 'want_to_read' | 'incomplete';
   date_read: string | null;
   date_added: string;
   notes: string | null;
@@ -56,7 +56,7 @@ let dbPromise: Promise<IDBPDatabase<BookshelfDB>> | null = null;
 
 export function getDB() {
   if (!dbPromise) {
-    dbPromise = openDB<BookshelfDB>('bookshelf', 2, {
+    dbPromise = openDB<BookshelfDB>('bookshelf', 3, {
       async upgrade(db, oldVersion, _newVersion, tx) {
         if (oldVersion < 1) {
           const books = db.createObjectStore('books', { keyPath: 'id', autoIncrement: true });
@@ -71,6 +71,23 @@ export function getDB() {
           let cur = await books.openCursor();
           while (cur) {
             if (!Array.isArray(cur.value.character_ids)) await cur.update({ ...cur.value, character_ids: [] });
+            cur = await cur.continue();
+          }
+        }
+        if (oldVersion < 3) {
+          // New "Incomplete" status (books you didn't finish). Books tagged DNF move to it,
+          // and the old "Incomplete" tag (author never finished the fic) becomes "WIP".
+          const books = tx.objectStore('books');
+          let cur = await books.openCursor();
+          while (cur) {
+            const b = cur.value;
+            const isDnf = b.tags.some(t => t.toLowerCase() === 'dnf');
+            const tags = b.tags
+              .filter(t => t.toLowerCase() !== 'dnf')
+              .map(t => (t.toLowerCase() === 'incomplete' ? 'WIP' : t));
+            if (isDnf || tags.join() !== b.tags.join()) {
+              await cur.update({ ...b, tags: [...new Set(tags)], status: isDnf ? 'incomplete' : b.status });
+            }
             cur = await cur.continue();
           }
         }
@@ -254,7 +271,7 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
     const character_ids: number[] = [];
     for (const name of b.characters ?? []) if (name?.trim()) character_ids.push(await characterId(name));
 
-    const status = b.status === 'reading' || b.status === 'want_to_read' ? b.status : 'read';
+    const status = b.status === 'reading' || b.status === 'want_to_read' || b.status === 'incomplete' ? b.status : 'read';
     await booksStore.add({
       title: b.title.trim(),
       author: b.author?.trim() ?? '',

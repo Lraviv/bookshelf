@@ -4,6 +4,7 @@ import type { BookFilters, BookStatus } from '../api/client';
 import { useBooks, useCharacters, useFacets } from '../api/hooks';
 import { CharacterAvatar } from './CharacterAvatar';
 import styles from './FiltersSheet.module.css';
+import { useEscape } from '../useEscape';
 
 export interface AdvancedFilters {
   statuses: BookStatus[];
@@ -42,6 +43,7 @@ const STATUSES: { value: BookStatus; label: string }[] = [
   { value: 'read', label: 'Read' },
   { value: 'reading', label: 'Reading' },
   { value: 'want_to_read', label: 'Want to read' },
+  { value: 'incomplete', label: 'Incomplete' },
 ];
 const RATINGS = [3, 4, 4.5, 5];
 
@@ -58,6 +60,7 @@ const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter(x => x !== 
 
 export function FiltersSheet({ value, base, hideStatus, hideFavourite, onApply, onClose }: Props) {
   const [draft, setDraft] = useState<AdvancedFilters>(value);
+  useEscape(onClose);
   const [tagQuery, setTagQuery] = useState('');
   const [showAllTags, setShowAllTags] = useState(false);
   const { data: facets } = useFacets();

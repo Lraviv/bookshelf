@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
-import { Settings, Download, Upload, FilePlus, Trash2, HardDrive, ShieldCheck, ShieldAlert, Link2 } from 'lucide-react';
+import { Sun, Moon, Smartphone, Palette, Settings, Download, Upload, FilePlus, Trash2, HardDrive, ShieldCheck, ShieldAlert, Link2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { exportBackup, importBackup, mergeBooks, clearAll, getSetting, setSetting, requestPersistentStorage } from '../api/db';
 import { useInvalidateAll } from '../api/hooks';
+import { getThemePref, setThemePref, type ThemePref } from '../theme';
 import { archiveEnabled } from '../api/archive';
 
 const card: React.CSSProperties = {
@@ -28,6 +29,7 @@ const SettingsPage = () => {
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null);
   const [proxy, setProxy] = useState('');
+  const [theme, setTheme] = useState<ThemePref>(getThemePref);
 
   const refreshStorage = async () => {
     setPersisted((await navigator.storage?.persisted?.()) ?? null);
@@ -117,9 +119,26 @@ const SettingsPage = () => {
   return (
     <div style={{ padding: '1rem 0', maxWidth: 600, width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
-        <Settings size={26} color="#8b6bb0" className="desktop-only" aria-hidden />
+        <Settings size={26} color="var(--accent-strong)" className="desktop-only" aria-hidden />
         <h1 className="page-title" style={{ fontSize: '1.7rem', margin: 0 }}>Settings</h1>
       </div>
+
+      <section style={card}>
+        <h2 style={{ fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '.5rem' }}><Palette size={18} /> Appearance</h2>
+        <div className="segmented" role="radiogroup" aria-label="Theme">
+          {([['system', 'Match phone', Smartphone], ['light', 'Light', Sun], ['dark', 'Dark', Moon]] as const).map(([v, label, Icon]) => (
+            <button
+              key={v}
+              role="radio"
+              aria-checked={theme === v}
+              className={theme === v ? 'on' : undefined}
+              onClick={() => { setTheme(v); setThemePref(v); }}
+            >
+              <Icon size={16} /> {label}
+            </button>
+          ))}
+        </div>
+      </section>
 
       <section style={card}>
         <h2 style={{ fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '.5rem' }}><HardDrive size={18} /> Your data</h2>
@@ -139,8 +158,8 @@ const SettingsPage = () => {
         <p style={hint}><b>Restore</b> replaces everything. <b>Add books</b> keeps your library and only adds books you don't have yet.</p>
         <div style={{ ...hint, display: 'flex', alignItems: 'center', gap: '.4rem' }}>
           {persisted
-            ? <><ShieldCheck size={16} color="#5a9a57" /> Storage is persistent – the browser won't auto-delete it.</>
-            : <><ShieldAlert size={16} color="#c98a2e" /> Storage isn't persistent yet.
+            ? <><ShieldCheck size={16} color="var(--ok)" /> Storage is persistent – the browser won't auto-delete it.</>
+            : <><ShieldAlert size={16} color="var(--warn)" /> Storage isn't persistent yet.
               <button className="btn-ghost" style={{ padding: '.2rem .6rem', fontSize: '.8rem' }} onClick={handlePersist}>Make persistent</button></>}
         </div>
         {usage && <div style={hint}>Using {fmtBytes(usage.used)} of ~{fmtBytes(usage.quota)} available.</div>}
@@ -162,8 +181,8 @@ const SettingsPage = () => {
       )}
 
       <section style={card}>
-        <h2 style={{ fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '.5rem', color: '#a34848' }}><Trash2 size={18} /> Danger zone</h2>
-        <div><button className="btn-danger" style={{ ...btn, color: '#a34848', border: '1px solid var(--red)' }} onClick={handleClear}>Delete all data on this device</button></div>
+        <h2 style={{ fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '.5rem', color: 'var(--danger)' }}><Trash2 size={18} /> Danger zone</h2>
+        <div><button className="btn-danger" style={{ ...btn, color: 'var(--danger)', border: '1px solid var(--red)' }} onClick={handleClear}>Delete all data on this device</button></div>
       </section>
     </div>
   );
