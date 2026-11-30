@@ -21,6 +21,7 @@ const STATIC_TITLES: Record<string, string> = {
   '/books/incomplete': 'Incomplete',
   '/books/favourites': 'Favourites',
   '/characters': 'Characters',
+  '/authors': 'Authors',
   '/settings': 'Settings',
 };
 
@@ -40,6 +41,8 @@ function usePageInfo(pathname: string) {
   }
   m = path.match(/^\/characters\/(\d+)$/);
   if (m) return { title: chars.get(Number(m[1]))?.name ?? 'Character', eyebrow: 'Character', back: '/characters', dot: null };
+  m = path.match(/^\/authors\/(.+)$/);
+  if (m) return { title: decodeURIComponent(m[1]), eyebrow: 'Author', back: '/authors', dot: null };
   m = path.match(/^\/ships\/(\d+)-(\d+)$/);
   if (m) {
     const s = ships?.find(x => x.key === `${m![1]}-${m![2]}`);

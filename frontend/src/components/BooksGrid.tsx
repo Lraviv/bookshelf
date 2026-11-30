@@ -8,7 +8,7 @@ import { BookFormModal } from './BookFormModal';
 import type { Book, BookFilters } from '../api/client';
 import styles from './BooksGrid.module.css';
 
-export type View = { type: 'all' | 'favourites' | 'reading' | 'want' | 'incomplete' | 'stats' } | { type: 'list'; id: number } | { type: 'character'; id: number; name?: string } | { type: 'ship'; ids: [number, number]; name?: string };
+export type View = { type: 'all' | 'favourites' | 'reading' | 'want' | 'incomplete' | 'stats' } | { type: 'list'; id: number } | { type: 'character'; id: number; name?: string } | { type: 'ship'; ids: [number, number]; name?: string } | { type: 'author'; name: string };
 
 interface Props {
   view: View;
@@ -38,6 +38,7 @@ export function BooksGrid({ view }: Props) {
     list_id: view.type === 'list' ? view.id : undefined,
     character_id: view.type === 'character' ? view.id : undefined,
     with_characters: view.type === 'ship' ? view.ids : undefined,
+    author: view.type === 'author' ? view.name : undefined,
   };
   const filters = toBookFilters(adv, baseFilters);
   const activeCount = countActive(adv);
@@ -68,6 +69,7 @@ export function BooksGrid({ view }: Props) {
           : view.type === 'incomplete' ? 'Incomplete'
             : view.type === 'character' ? `Books with ${view.name ?? 'this character'}`
             : view.type === 'ship' ? 'Their fics'
+            : view.type === 'author' ? 'Their fics'
               : listName ?? 'List';
 
   return (
@@ -75,7 +77,7 @@ export function BooksGrid({ view }: Props) {
       {/* Header */}
       <div className={styles.header}>
         <div>
-          <h1 className={`${styles.heading} ${view.type === 'character' || view.type === 'ship' ? styles.subHeading : 'page-title'}`}>{heading}</h1>
+          <h1 className={`${styles.heading} ${view.type === 'character' || view.type === 'ship' || view.type === 'author' ? styles.subHeading : 'page-title'}`}>{heading}</h1>
           <span className={styles.count}>{total} book{total !== 1 ? 's' : ''}</span>
         </div>
         <button className="btn-primary desktop-only" onClick={() => setEditBook(null)}>
@@ -182,7 +184,8 @@ export function BooksGrid({ view }: Props) {
 
       {/* Modal */}
       {editBook !== undefined && (
-        <BookFormModal book={editBook} initialArchiveUrl={sharedUrl} presetCharacterIds={view.type === 'character' ? [view.id] : view.type === 'ship' ? view.ids : undefined} onClose={() => { setEditBook(undefined); setSharedUrl(null); clearPendingShare(); }} />
+        <BookFormModal book={editBook} initialArchiveUrl={sharedUrl} presetCharacterIds={view.type === 'character' ? [view.id] : view.type === 'ship' ? view.ids : undefined}
+          presetAuthor={view.type === 'author' ? view.name : undefined} onClose={() => { setEditBook(undefined); setSharedUrl(null); clearPendingShare(); }} />
       )}
 
       {filtersOpen && (
