@@ -140,6 +140,76 @@ export function parseArchiveHtml(html: string, sourceUrl: string): ArchiveWork {
   };
 }
 
+/** Does this look like the Archive's "Share" text (HTML or plain)? */
+export const looksLikeShareText = (s: string) =>
+  /<a\s[^>]*href=|\(\d[\d,]*\s+words\)|\nChapters:\s*\d/i.test(s);
+
+/**
+ * Read the Archive's "Share" text – no network needed.
+ * Accepts the HTML version (<a href…><strong>Title</strong></a> (N words) by …<br />Chapters: …)
+ * and the plain-text version of the same thing.
+ */
+export function parseArchiveShare(input: string): ArchiveWork {
+  const raw = input.trim();
+  if (!raw) throw new Error('Paste the share text first');
+  const isHtml = /<[a-z][^>]*>/i.test(raw);
+  const doc = isHtml ? new DOMParser().parseFromString(`<div>${raw}</div>`, 'text/html') : null;
+
+  // Split into "Label: value" lines
+  const lines: string[] = isHtml
+    ? raw.split(/<br\s*\/?>/i).map(part => new DOMParser().parseFromString(`<div>${part}</div>`, 'text/html').body.textContent?.trim() ?? '')
+    : raw.split(/\r?\n/).map(l => l.trim());
+  const field = (label: string) => {
+    const l = lines.find(x => x.toLowerCase().startsWith(label.toLowerCase() + ':'));
+    return l ? l.slice(label.length + 1).trim() : '';
+  };
+  const list = (label: string) => field(label).split(',').map(x => x.trim()).filter(Boolean);
+
+  // Title, link, words, author – from the first line
+  const first = lines.find(Boolean) ?? '';
+  const workLink = doc ? [...doc.querySelectorAll('a')].find(a => /\/works\/\d+/.test(a.getAttribute('href') ?? '')) : null;
+  const authorLinks = doc ? [...doc.querySelectorAll('a')].filter(a => /\/users\//.test(a.getAttribute('href') ?? '')) : [];
+  const head = first.match(/^(.*?)\s*\(([\d,]+)\s+words\)\s*by\s+(.*)$/i);
+  const title = workLink?.textContent?.trim() || head?.[1]?.trim() || first;
+  const author = authorLinks.map(a => a.textContent?.trim()).filter(Boolean).join(', ') || head?.[3]?.trim() || '';
+  if (!title) throw new Error('Couldn\'t find a title in that text');
+  const words = parseInt((head?.[2] ?? first.match(/\(([\d,]+)\s+words\)/i)?.[1] ?? '').replace(/,/g, ''), 10);
+
+  const url = workLink?.getAttribute('href') ?? raw.match(/https?:\/\/\S+\/works\/\d+/)?.[0] ?? '';
+  const [pub, tot] = field('Chapters').split('/').map(x => parseInt(x.replace(/[,\s]/g, ''), 10));
+
+  // Summary: everything after "Summary:" (keeps paragraphs)
+  let description = '';
+  const sIdx = raw.search(/Summary:/i);
+  if (sIdx >= 0) {
+    const rest = raw.slice(sIdx + 'Summary:'.length);
+    if (isHtml) {
+      const d = new DOMParser().parseFromString(`<div>${rest}</div>`, 'text/html');
+      const ps = [...d.querySelectorAll('p')].map(p => p.textContent?.trim()).filter(Boolean);
+      description = ps.length ? ps.join('\n') : (d.body.textContent?.trim() ?? '');
+    } else {
+      description = rest.trim();
+    }
+  }
+
+  const character_names = list('Characters');
+  const tags = [...list('Fandom'), ...list('Fandoms'), ...list('Relationships'), ...list('Additional Tags'), ...character_names]
+    .filter((v, i, a) => a.indexOf(v) === i);
+
+  return {
+    title,
+    author,
+    source_site: 'Archive',
+    source_url: url ? url.split('?')[0] : undefined,
+    description,
+    tags: tags.slice(0, 10),
+    page_count: Number.isFinite(words) ? Math.max(1, Math.floor(words / 250)) : undefined,
+    character_names,
+    chapters_published: Number.isFinite(pub) ? pub : null,
+    chapters_total: Number.isFinite(tot) ? tot : null,
+  };
+}
+
 export async function fetchArchiveWork(input: string, customProxy: string) {
   const url = normalizeArchiveUrl(input);
   const html = await fetchHtml(url, customProxy);

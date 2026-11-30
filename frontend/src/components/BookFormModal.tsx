@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Plus, Minus, RefreshCw, Download, Trash2, Sparkles, Loader2, ImagePlus, Repeat } from 'lucide-react';
-import { archiveEnabled, ARCHIVE_HOST, isArchiveWorkUrl } from '../api/archive';
+import { archiveEnabled, ARCHIVE_HOST, isArchiveWorkUrl, looksLikeShareText, parseArchiveShare, type ArchiveWork } from '../api/archive';
 import { isPlaceholderAuthor, canCheckForUpdates, updatesApi, toCompactDataUrl, type Book, type BookCreate, type BookStatus } from '../api/client';
 import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover, useFacets, useDeleteBook } from '../api/hooks';
 import { CharacterPicker } from './CharacterPicker';
@@ -61,6 +61,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
   const create = useCreateBook();
   const update = useUpdateBook();
   const scrape = useScrapeArchive();
+  const [importMode, setImportMode] = useState<'link' | 'share'>('link');
   const generateCover = useGenerateCover();
   const coverFileRef = useRef<HTMLInputElement>(null);
   const autoImported = useRef(false);
@@ -137,7 +138,14 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
     const target = (urlArg ?? archiveUrl).trim();
     if (!target) return;
     try {
-      const { character_names, ...data } = await scrape.mutateAsync(target);
+      let work: ArchiveWork;
+      if (importMode === 'share' || looksLikeShareText(target)) {
+        try { work = parseArchiveShare(target); }
+        catch (e) { toast.error((e as Error).message); return; }
+      } else {
+        work = await scrape.mutateAsync(target);
+      }
+      const { character_names, ...data } = work;
       setCharacterHints(character_names ?? []);
       setForm(f => ({
         ...f,
@@ -204,6 +212,34 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
                       <X size={14} />
                     </button>
                   </div>
+                  <div className={styles.importModes} role="tablist" aria-label="Import from">
+                    {(['link', 'share'] as const).map(m => (
+                      <button key={m} type="button" role="tab" aria-selected={importMode === m}
+                        className={importMode === m ? styles.importModeActive : ''}
+                        onClick={() => { setImportMode(m); setArchiveUrl(''); }}>
+                        {m === 'link' ? 'Link' : 'Share text'}
+                      </button>
+                    ))}
+                  </div>
+                  {importMode === 'share' ? (
+                    <div className={styles.importShare}>
+                      <p className={styles.importHint}>
+                        On the fic's page, tap <strong>Share</strong> in the toolbar at the top, copy the text in the box, and paste it here.
+                      </p>
+                      <textarea
+                        value={archiveUrl}
+                        onChange={e => setArchiveUrl(e.target.value)}
+                        placeholder="Paste the share text here…"
+                        id="book-archive-url"
+                        rows={5}
+                        autoFocus
+                      />
+                      <button type="button" className="btn-primary" onClick={() => handleImportArchive()} disabled={!archiveUrl.trim()}>
+                        Fill in details
+                      </button>
+                      <p className={styles.importHint}>Works even when link import is blocked – nothing is downloaded.</p>
+                    </div>
+                  ) : (
                   <div className={styles.importRow}>
                     <input
                       value={archiveUrl}
@@ -223,6 +259,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
                       {scrape.isPending ? <><Loader2 size={16} className="spinner" /> Fetching…</> : 'Import'}
                     </button>
                   </div>
+                  )}
                 </div>
               )}
             </div>
