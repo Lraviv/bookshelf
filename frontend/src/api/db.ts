@@ -154,6 +154,8 @@ export async function importBackup(raw: unknown): Promise<{ books: number; lists
 // Accepts either a full backup or a lighter "books file":
 //   { "app": "bookshelf", "books": [ { "title": "...", "author": "...", "lists": ["Cozy"], ... } ] }
 // Only `title` is required. `lists` and `characters` (names) are created if missing.
+// An optional top-level `characters: [{ name, fandom, media_type }]` fills in character details
+// (only empty fields of existing characters are filled, nothing is overwritten).
 // Books already in the library (same link, or same title + author) are skipped.
 
 type IncomingBook = Partial<StoredBook> & { title?: string; lists?: string[]; characters?: string[] };
@@ -162,7 +164,7 @@ const norm = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().re
 const LIST_COLORS = ['#d1bfe3', '#b4d3b2', '#b3cde3', '#f4b3b3', '#fce4b4'];
 
 export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped: number; listsCreated: number; charactersCreated: number }> {
-  const data = raw as { app?: string; books?: IncomingBook[] } | IncomingBook[];
+  const data = raw as { app?: string; books?: IncomingBook[]; characters?: Partial<StoredCharacter>[] } | IncomingBook[];
   const incoming = Array.isArray(data) ? data : data?.books;
   if (!Array.isArray(incoming) || (!Array.isArray(data) && data.app !== 'bookshelf')) {
     throw new Error('This file is not a Bookshelf books file');
@@ -200,6 +202,31 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
 
   const charByName = new Map((await charStore.getAll()).map(c => [norm(c.name), c.id]));
   let charactersCreated = 0;
+
+  const MEDIA = ['book', 'tv', 'movie', 'anime', 'game', 'other'];
+  const details = Array.isArray(data) ? [] : (data.characters ?? []);
+  for (const d of details) {
+    if (!d?.name?.trim()) continue;
+    const media_type = (MEDIA.includes(d.media_type as string) ? d.media_type : null) as StoredCharacter['media_type'];
+    const id = charByName.get(norm(d.name));
+    if (id == null) {
+      const newId = await charStore.add({
+        name: d.name.trim(), photo: d.photo ?? null, fandom: d.fandom?.trim() || null, media_type,
+        notes: d.notes ?? null, created_at: new Date().toISOString(),
+      } as StoredCharacter);
+      charByName.set(norm(d.name), newId);
+      charactersCreated++;
+    } else {
+      const c = await charStore.get(id);
+      if (c) {
+        let changed = false;
+        if (!c.fandom && d.fandom?.trim()) { c.fandom = d.fandom.trim(); changed = true; }
+        if (!c.media_type && media_type) { c.media_type = media_type; changed = true; }
+        if (!c.photo && d.photo) { c.photo = d.photo; changed = true; }
+        if (changed) await charStore.put(c);
+      }
+    }
+  }
   const characterId = async (name: string) => {
     const key = norm(name);
     let id = charByName.get(key);

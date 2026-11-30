@@ -43,7 +43,7 @@ const CharacterPage = () => {
               {type && `${type.emoji} ${type.label}`}{type && c.fandom && ' · '}{c.fandom}
             </span>
           )}
-          {c.notes && <p className={styles.profileNotes}>{c.notes}</p>}
+          {c.notes && <p className={styles.profileNotes} dir="auto">{c.notes}</p>}
         </div>
         <button className="btn-ghost" onClick={() => setEditing(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem' }}>
           <Pencil size={14} /> Edit

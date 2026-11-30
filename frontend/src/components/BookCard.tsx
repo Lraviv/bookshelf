@@ -59,7 +59,7 @@ export function BookCard({ book, onEdit }: Props) {
           <span className={styles.source}>{book.source_site}</span>
         </div>
 
-        <h2 className={styles.title}>{book.title}</h2>
+        <h2 className={styles.title} dir="auto">{book.title}</h2>
         <p className={styles.author}>{book.author}</p>
 
         {book.rating !== null && (
@@ -67,7 +67,7 @@ export function BookCard({ book, onEdit }: Props) {
         )}
 
         {book.description && (
-          <p className={styles.desc}>{book.description}</p>
+          <p className={styles.desc} dir="auto">{book.description}</p>
         )}
 
         {book.tags.length > 0 && (
