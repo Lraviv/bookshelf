@@ -37,25 +37,29 @@ const CharactersPage = () => {
     <div className={styles.page}>
       <div className={styles.pageHeader}>
         <div>
-          <h1>Characters</h1>
+          <h1 className="page-title">Characters</h1>
           <span className={styles.count}>{characters.length} character{characters.length !== 1 ? 's' : ''}</span>
         </div>
-        <button className="btn-primary" onClick={() => setAdding(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem' }}>
+        <button className="btn-primary desktop-only" onClick={() => setAdding(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem' }}>
           <Plus size={15} /> Add character
         </button>
       </div>
+
+      <button className="fab" onClick={() => setAdding(true)} aria-label="Add character">
+        <Plus size={22} strokeWidth={2.5} /> Add character
+      </button>
 
       {characters.length > 0 && (
         <div className={styles.filters}>
           <div style={{ position: 'relative', flex: 1, minWidth: 180 }}>
             <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-3)' }} />
-            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name or fandom…" style={{ paddingLeft: 34, width: '100%' }} />
+            <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name or fandom…" aria-label="Search characters" type="search" style={{ paddingLeft: 34, width: '100%' }} />
           </div>
           {usedTypes.length > 1 && (
             <div style={{ display: 'flex', gap: '.35rem', overflowX: 'auto' }}>
-              <button className={`${styles.filterChip} ${type === 'all' ? styles.filterChipActive : ''}`} onClick={() => setType('all')}>All</button>
+              <button className={`${styles.filterChip} ${type === 'all' ? styles.filterChipActive : ''}`} aria-pressed={type === 'all'} onClick={() => setType('all')}>All</button>
               {usedTypes.map(t => (
-                <button key={t.value} className={`${styles.filterChip} ${type === t.value ? styles.filterChipActive : ''}`} onClick={() => setType(t.value)}>
+                <button key={t.value} className={`${styles.filterChip} ${type === t.value ? styles.filterChipActive : ''}`} aria-pressed={type === t.value} onClick={() => setType(t.value)}>
                   {t.emoji} {t.label}
                 </button>
               ))}
@@ -95,7 +99,7 @@ const CharactersPage = () => {
       ))}
 
       {characters.length > 0 && (
-        <div className={styles.grid}>
+        <div className={`${styles.grid} desktop-only`}>
           <button className={styles.addCard} onClick={() => setAdding(true)}>
             <span className={styles.addCircle}><Plus size={24} /></span>
             Add

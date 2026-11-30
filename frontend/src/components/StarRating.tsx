@@ -6,9 +6,10 @@ interface Props {
   onChange?: (val: number | null) => void;
   readOnly?: boolean;
   size?: number;
+  labelledBy?: string;
 }
 
-export function StarRating({ value, onChange, readOnly = false, size = 18 }: Props) {
+export function StarRating({ value, onChange, readOnly = false, size = 18, labelledBy }: Props) {
   const [hover, setHover] = useState<number | null>(null);
   const display = hover ?? value ?? 0;
 
@@ -21,7 +22,24 @@ export function StarRating({ value, onChange, readOnly = false, size = 18 }: Pro
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-      <div className={styles.stars} style={{ gap: size * 0.2 }}>
+      <div
+        className={styles.stars}
+        style={{ gap: size * 0.2 }}
+        {...(readOnly
+          ? { role: 'img', 'aria-label': value != null ? `Rated ${value} out of 5` : 'Not rated' }
+          : {
+            role: 'slider', tabIndex: 0,
+            'aria-labelledby': labelledBy, 'aria-label': labelledBy ? undefined : 'Rating',
+            'aria-valuemin': 0, 'aria-valuemax': 5, 'aria-valuenow': value ?? 0,
+            'aria-valuetext': value != null ? `${value} out of 5 stars` : 'Not rated',
+            onKeyDown: (e: React.KeyboardEvent) => {
+              if (!onChange) return;
+              const cur = value ?? 0;
+              if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); onChange(Math.min(5, cur + 0.5)); }
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); const n = cur - 0.5; onChange(n <= 0 ? null : n); }
+            },
+          })}
+      >
         {[1, 2, 3, 4, 5].map(n => {
           const isFilled = n <= display;
           const isHalfFilled = !isFilled && display === n - 0.5;
@@ -29,6 +47,7 @@ export function StarRating({ value, onChange, readOnly = false, size = 18 }: Pro
           return (
             <span
               key={n}
+              aria-hidden
               className={styles.star}
               style={{
                 fontSize: size,

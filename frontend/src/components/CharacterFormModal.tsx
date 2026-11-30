@@ -62,7 +62,7 @@ export function CharacterFormModal({ character, onClose, onDeleted }: Props) {
       <div className={modal.modal} onClick={e => e.stopPropagation()} style={{ maxWidth: 480 }}>
         <div className={modal.header}>
           <h2>{character ? 'Edit character' : 'New character'}</h2>
-          <button className={modal.closeBtn} onClick={onClose}><X size={18} /></button>
+          <button className={modal.closeBtn} onClick={onClose} aria-label="Close"><X size={18} /></button>
         </div>
 
         <form onSubmit={submit} className={modal.form}>
@@ -76,25 +76,26 @@ export function CharacterFormModal({ character, onClose, onDeleted }: Props) {
           </div>
 
           <div className={modal.field}>
-            <label>Name *</label>
-            <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Hermione Granger" autoFocus={!character} />
+            <label htmlFor="char-name">Name *</label>
+            <input id="char-name" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Hermione Granger" autoFocus={!character} />
           </div>
 
           <div className={modal.field}>
-            <label>From</label>
-            <input value={fandom} onChange={e => onFandomChange(e.target.value)} placeholder="Show, book, movie…" list="fandom-options" />
+            <label htmlFor="char-from">From</label>
+            <input id="char-from" value={fandom} onChange={e => onFandomChange(e.target.value)} placeholder="Show, book, movie…" list="fandom-options" />
             <datalist id="fandom-options">{fandoms.map(f => <option key={f} value={f} />)}</datalist>
           </div>
 
           <div className={modal.field}>
-            <label>Type</label>
-            <div className={styles.typeChips}>
+            <label id="char-type-label">Type</label>
+            <div className={styles.typeChips} role="group" aria-labelledby="char-type-label">
               {MEDIA_TYPES.map(t => (
                 <button
                   type="button"
                   key={t.value}
                   className={`${styles.typeChip} ${mediaType === t.value ? styles.typeChipActive : ''}`}
                   onClick={() => setMediaType(mediaType === t.value ? null : t.value)}
+                  aria-pressed={mediaType === t.value}
                 >
                   {t.emoji} {t.label}
                 </button>
@@ -103,8 +104,8 @@ export function CharacterFormModal({ character, onClose, onDeleted }: Props) {
           </div>
 
           <div className={modal.field}>
-            <label>Notes</label>
-            <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={3} placeholder="Played by…, favourite moments, ships…" />
+            <label htmlFor="char-notes">Notes</label>
+            <textarea id="char-notes" value={notes} onChange={e => setNotes(e.target.value)} rows={3} placeholder="Played by…, favourite moments, ships…" />
           </div>
 
           <div className={modal.footer}>

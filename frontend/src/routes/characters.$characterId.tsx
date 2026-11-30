@@ -32,7 +32,7 @@ const CharacterPage = () => {
 
   return (
     <div className={styles.page}>
-      <Link to="/characters" className={styles.back}><ChevronLeft size={16} /> Characters</Link>
+      <Link to="/characters" className={`${styles.back} desktop-only`}><ChevronLeft size={16} /> Characters</Link>
 
       <div className={styles.profile}>
         <CharacterAvatar name={c.name} photo={c.photo} size={104} />

@@ -56,11 +56,11 @@ export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
             <span>Bookshelf</span>
           </div>
           {!isOpenMobile ? (
-            <button className="btn-ghost" onClick={() => setIsCollapsed(!isCollapsed)} style={{ padding: '0.2rem', border: 'none' }}>
+            <button className="btn-ghost" onClick={() => setIsCollapsed(!isCollapsed)} style={{ padding: '0.2rem', border: 'none' }} aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
               {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
             </button>
           ) : (
-            <button className="btn-ghost" onClick={onCloseMobile} style={{ padding: '0.2rem' }}>
+            <button className="btn-ghost" onClick={onCloseMobile} style={{ padding: '0.2rem' }} aria-label="Close menu">
               <X size={20} />
             </button>
           )}

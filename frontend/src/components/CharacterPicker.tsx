@@ -66,7 +66,7 @@ export function CharacterPicker({ value, onChange, suggestions = [] }: Props) {
             <span key={c.id} className={styles.chip}>
               <CharacterAvatar name={c.name} photo={c.photo} size={22} />
               {c.name}
-              <button type="button" onClick={() => remove(c.id)} aria-label={`Remove ${c.name}`}><X size={12} /></button>
+              <button type="button" onClick={() => remove(c.id)} aria-label={`Remove ${c.name}`}><X size={14} /></button>
             </span>
           ))}
         </div>
@@ -87,12 +87,17 @@ export function CharacterPicker({ value, onChange, suggestions = [] }: Props) {
             }
           }}
           placeholder={all.length ? 'Search or add a character…' : 'Add a character…'}
+          id="book-characters"
+          role="combobox"
+          aria-expanded={open}
+          aria-autocomplete="list"
         />
         <button
           type="button"
           className={styles.pickerAddBtn}
           onClick={() => (q.trim() ? createAndAdd(q) : (setOpen(true), inputRef.current?.focus()))}
           title={q.trim() ? `Add "${q.trim()}"` : 'Add character'}
+          aria-label={q.trim() ? `Add ${q.trim()}` : 'Add character'}
         >
           <Plus size={16} />
         </button>

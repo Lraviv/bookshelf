@@ -111,7 +111,8 @@ export const booksApi = {
 
     if (filters.search) {
       const q = filters.search.toLowerCase();
-      items = items.filter(b => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q));
+      items = items.filter(b => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q)
+        || b.tags.some(t => t.toLowerCase().includes(q)));
     }
     if (filters.status) items = items.filter(b => b.status === filters.status);
     if (filters.with_characters?.length) {

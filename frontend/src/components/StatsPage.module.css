@@ -240,3 +240,7 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+@media (max-width: 768px) {
+  .container { gap: 16px; padding-top: 16px; }
+}
