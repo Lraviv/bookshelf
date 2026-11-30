@@ -169,3 +169,9 @@
   .group h2 { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); }
   .shipName { font-size: 14px; }
 }
+
+.photoActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.photoActions button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 14px; }
+.urlRow { display: flex; gap: 8px; width: 100%; }
+.urlRow input { flex: 1; min-width: 0; }
+.urlRow button { min-width: 64px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }

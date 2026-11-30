@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { peekPendingShare, clearPendingShare } from '../share';
-import { Search, Grid3X3, List, Plus } from 'lucide-react';
+import { Search, Grid3X3, List, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { useBooks, useLists } from '../api/hooks';
+import { FiltersSheet, EMPTY_FILTERS, countActive, toBookFilters, type AdvancedFilters } from './FiltersSheet';
 import { BookCard } from './BookCard';
 import { BookFormModal } from './BookFormModal';
 import type { Book, BookFilters } from '../api/client';
@@ -19,11 +20,13 @@ export function BooksGrid({ view }: Props) {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
   const [editBook, setEditBook] = useState<Book | null | undefined>(() => (peekPendingShare() ? null : undefined)); // undefined = closed
-  const [filterTag, setFilterTag] = useState('');
+  const [adv, setAdv] = useState<AdvancedFilters>(EMPTY_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const charMap = useCharacterMap();
   const { data: lists } = useLists();
   const [sharedUrl, setSharedUrl] = useState<string | null>(() => peekPendingShare());
 
-  const filters: BookFilters = {
+  const baseFilters: BookFilters = {
     search: search || undefined,
     sort_by: sortBy,
     sort_dir: sortDir,
@@ -34,8 +37,19 @@ export function BooksGrid({ view }: Props) {
     list_id: view.type === 'list' ? view.id : undefined,
     character_id: view.type === 'character' ? view.id : undefined,
     with_characters: view.type === 'ship' ? view.ids : undefined,
-    tag: filterTag || undefined,
   };
+  const filters = toBookFilters(adv, baseFilters);
+  const activeCount = countActive(adv);
+  const STATUS_LABEL: Record<string, string> = { read: 'Read', reading: 'Reading', want_to_read: 'Want to read' };
+  const activeChips: { key: string; label: string; remove: () => void }[] = [
+    ...adv.statuses.map(s => ({ key: 's' + s, label: STATUS_LABEL[s], remove: () => setAdv(a => ({ ...a, statuses: a.statuses.filter(x => x !== s) })) })),
+    ...(adv.minRating != null ? [{ key: 'r', label: `★ ${adv.minRating}${adv.minRating < 5 ? '+' : ''}`, remove: () => setAdv(a => ({ ...a, minRating: null })) }] : []),
+    ...(adv.favourite ? [{ key: 'fav', label: '♥ Favourites', remove: () => setAdv(a => ({ ...a, favourite: false })) }] : []),
+    ...adv.fandoms.map(f => ({ key: 'f' + f, label: f, remove: () => setAdv(a => ({ ...a, fandoms: a.fandoms.filter(x => x !== f) })) })),
+    ...adv.characters.map(id => ({ key: 'c' + id, label: charMap.get(id)?.name ?? 'Character', remove: () => setAdv(a => ({ ...a, characters: a.characters.filter(x => x !== id) })) })),
+    ...adv.tags.map(t => ({ key: 't' + t, label: '#' + t, remove: () => setAdv(a => ({ ...a, tags: a.tags.filter(x => x !== t) })) })),
+    ...adv.sources.map(s => ({ key: 'src' + s, label: s, remove: () => setAdv(a => ({ ...a, sources: a.sources.filter(x => x !== s) })) })),
+  ];
 
   const { data, isLoading } = useBooks(filters);
   const books = data?.items ?? [];
@@ -85,13 +99,15 @@ export function BooksGrid({ view }: Props) {
         </div>
 
         <div className={styles.toolbarRight}>
-          <input
-            value={filterTag}
-            onChange={e => setFilterTag(e.target.value)}
-            placeholder="Filter by tag…"
-            className={`${styles.tagFilter} desktop-only`}
-            aria-label="Filter by tag"
-          />
+          <button
+            className={`${styles.filterBtn} ${activeCount ? styles.filterBtnOn : ''}`}
+            onClick={() => setFiltersOpen(true)}
+            aria-label={activeCount ? `Filters, ${activeCount} active` : 'Filters'}
+          >
+            <SlidersHorizontal size={16} />
+            <span>Filters</span>
+            {activeCount > 0 && <span className={styles.filterCount}>{activeCount}</span>}
+          </button>
 
           <select
             value={`${sortBy}:${sortDir}`}
@@ -131,6 +147,17 @@ export function BooksGrid({ view }: Props) {
         </div>
       </div>
 
+      {activeChips.length > 0 && (
+        <div className={styles.activeFilters}>
+          {activeChips.map(c => (
+            <button key={c.key} className={styles.activeChip} onClick={c.remove} aria-label={`Remove filter ${c.label}`}>
+              <span dir="auto">{c.label}</span> <X size={14} />
+            </button>
+          ))}
+          <button className={styles.clearAll} onClick={() => setAdv(EMPTY_FILTERS)}>Clear all</button>
+        </div>
+      )}
+
       {/* Books */}
       {isLoading ? (
         <div className={styles.loading}>Loading…</div>
@@ -154,6 +181,17 @@ export function BooksGrid({ view }: Props) {
       {/* Modal */}
       {editBook !== undefined && (
         <BookFormModal book={editBook} initialArchiveUrl={sharedUrl} presetCharacterIds={view.type === 'character' ? [view.id] : view.type === 'ship' ? view.ids : undefined} onClose={() => { setEditBook(undefined); setSharedUrl(null); clearPendingShare(); }} />
+      )}
+
+      {filtersOpen && (
+        <FiltersSheet
+          value={adv}
+          base={baseFilters}
+          hideStatus={view.type === 'reading' || view.type === 'want'}
+          hideFavourite={view.type === 'favourites'}
+          onApply={setAdv}
+          onClose={() => setFiltersOpen(false)}
+        />
       )}
     </div>
   );
