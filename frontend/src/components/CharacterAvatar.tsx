@@ -2,13 +2,13 @@ import styles from './Characters.module.css';
 
 const PASTELS = ['#d1bfe3', '#b4d3b2', '#b3cde3', '#f4b3b3', '#fce4b4', '#c9e4de', '#f6c6ea'];
 
-function colorFor(name: string) {
+export function colorFor(name: string) {
   let h = 0;
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return PASTELS[h % PASTELS.length];
 }
 
-function initials(name: string, size = 40) {
+export function initials(name: string, size = 40) {
   if (size < 36) return (name.trim()[0] ?? '').toUpperCase();
   const parts = name.trim().split(/\s+/);
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
