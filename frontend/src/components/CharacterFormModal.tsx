@@ -27,6 +27,8 @@ export function CharacterFormModal({ character, onClose, onDeleted }: Props) {
   const [fandom, setFandom] = useState(character?.fandom ?? '');
   const [mediaType, setMediaType] = useState<MediaType | null>(character?.media_type ?? null);
   const [notes, setNotes] = useState(character?.notes ?? '');
+  const [playedBy, setPlayedBy] = useState(character?.played_by ?? '');
+  const [aliases, setAliases] = useState((character?.aliases ?? []).join(', '));
   const [showUrl, setShowUrl] = useState(false);
   const [photoUrl, setPhotoUrl] = useState('');
   const [loadingUrl, setLoadingUrl] = useState(false);
@@ -71,7 +73,7 @@ export function CharacterFormModal({ character, onClose, onDeleted }: Props) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return toast.error('Name is required');
-    const data = { name, photo, fandom, media_type: mediaType, notes };
+    const data = { name, photo, fandom, media_type: mediaType, notes, played_by: playedBy, aliases: aliases.split(',') };
     if (character) await update.mutateAsync({ id: character.id, data });
     else await create.mutateAsync(data);
     toast.success(character ? 'Character updated' : 'Character added');
@@ -143,6 +145,17 @@ export function CharacterFormModal({ character, onClose, onDeleted }: Props) {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className={modal.field}>
+            <label htmlFor="char-played-by">Played by</label>
+            <input id="char-played-by" value={playedBy} onChange={e => setPlayedBy(e.target.value)} placeholder="Actor (for TV & movies)" />
+          </div>
+
+          <div className={modal.field}>
+            <label htmlFor="char-aliases">Nicknames</label>
+            <input id="char-aliases" dir="auto" value={aliases} onChange={e => setAliases(e.target.value)} placeholder="e.g. Fatin J., Fat – comma separated" />
+            <small style={{ color: 'var(--text-3)', fontSize: 12 }}>Also used to recognise them in imported fics.</small>
           </div>
 
           <div className={modal.field}>

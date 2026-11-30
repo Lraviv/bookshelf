@@ -372,6 +372,40 @@ export async function getAuthors(): Promise<AuthorSummary[]> {
   });
 }
 
+// ─── Group summaries (ship / character pages) ───────────────────────────────
+
+export interface GroupSummary {
+  count: number;
+  read: number;
+  reading: number;
+  incomplete: number;
+  favourites: number;
+  avg_rating: number | null;
+  top_tags: { tag: string; count: number }[];
+  best: { id: number; title: string; rating: number | null; is_favourite: boolean; times_read: number } | null;
+}
+
+/** Stats for every book matching the filters – used for ship and character pages. */
+export async function summarize(filters: BookFilters): Promise<GroupSummary> {
+  const { items } = await booksApi.list({ ...filters, skip: 0, limit: 100_000 });
+  const rated = items.map(b => b.rating).filter((r): r is number => r != null);
+  const tags = new Map<string, number>();
+  for (const b of items) for (const t of b.tags) tags.set(t, (tags.get(t) ?? 0) + 1);
+  // Best fic: highest rating, then favourite, then most reread
+  const best = [...items].sort((a, b) =>
+    (b.rating ?? -1) - (a.rating ?? -1) || Number(b.is_favourite) - Number(a.is_favourite) || (b.times_read ?? 0) - (a.times_read ?? 0))[0];
+  return {
+    count: items.length,
+    read: items.filter(b => b.status === 'read').length,
+    reading: items.filter(b => b.status === 'reading').length,
+    incomplete: items.filter(b => b.status === 'incomplete').length,
+    favourites: items.filter(b => b.is_favourite).length,
+    avg_rating: rated.length ? Math.round((rated.reduce((a, b) => a + b, 0) / rated.length) * 10) / 10 : null,
+    top_tags: [...tags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([tag, count]) => ({ tag, count })),
+    best: best && (best.rating != null || best.is_favourite) ? { id: best.id, title: best.title, rating: best.rating, is_favourite: best.is_favourite, times_read: best.times_read ?? 0 } : null,
+  };
+}
+
 export interface Facets {
   tags: { tag: string; count: number }[];
   sources: { source: string; count: number }[];
@@ -511,6 +545,8 @@ export interface Character extends StoredCharacter {
 
 export interface CharacterCreate {
   name: string;
+  played_by?: string | null;
+  aliases?: string[];
   photo?: string | null;
   fandom?: string | null;
   media_type?: MediaType | null;
@@ -545,6 +581,7 @@ export const charactersApi = {
     const rec = {
       name, photo: data.photo ?? null, fandom: clean(data.fandom), media_type: data.media_type ?? null,
       notes: clean(data.notes), created_at: new Date().toISOString(),
+      played_by: clean(data.played_by), aliases: (data.aliases ?? []).map(a => a.trim()).filter(Boolean),
     };
     const id = await db.add('characters', rec as StoredCharacter);
     return { ...rec, id, book_count: 0 };
@@ -559,6 +596,8 @@ export const charactersApi = {
     if (data.fandom !== undefined) c.fandom = clean(data.fandom);
     if (data.media_type !== undefined) c.media_type = data.media_type;
     if (data.notes !== undefined) c.notes = clean(data.notes);
+    if (data.played_by !== undefined) c.played_by = clean(data.played_by);
+    if (data.aliases !== undefined) c.aliases = [...new Set(data.aliases.map(a => a.trim()).filter(Boolean))];
     await db.put('characters', c);
     return { ...c, book_count: await db.countFromIndex('books', 'by_character', id) };
   },

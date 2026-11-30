@@ -4,6 +4,7 @@ import { ChevronLeft, Pencil, Check } from 'lucide-react';
 import { useCharacterMap, useShips, useSetShipName } from '../api/hooks';
 import { ShipAvatars } from '../components/CharacterAvatar';
 import { BooksGrid } from '../components/BooksGrid';
+import { GroupStats } from '../components/GroupStats';
 import styles from '../components/Characters.module.css';
 
 const ShipPage = () => {
@@ -15,6 +16,7 @@ const ShipPage = () => {
   const ship = ships?.find(s => s.key === shipKey);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
+  const [trope, setTrope] = useState<string | null>(null);
 
   const a = chars.get(x), b = chars.get(y);
   if (!a || !b) {
@@ -58,7 +60,9 @@ const ShipPage = () => {
         </div>
       </div>
 
-      <BooksGrid key={shipKey} view={{ type: 'ship', ids: [x, y], name: ship?.name ?? pairLabel }} />
+      <GroupStats filters={{ with_characters: [x, y] }} activeTag={trope} onTagClick={setTrope} />
+
+      <BooksGrid key={`${shipKey}-${trope ?? ''}`} view={{ type: 'ship', ids: [x, y], name: ship?.name ?? pairLabel }} initialTags={trope ? [trope] : undefined} />
       {!ship?.name && <span className="sr-only">This ship has no name yet</span>}
     </div>
   );

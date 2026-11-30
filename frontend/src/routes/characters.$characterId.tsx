@@ -7,6 +7,7 @@ import { MEDIA_TYPES } from '../api/client';
 import { CharacterAvatar } from '../components/CharacterAvatar';
 import { CharacterFormModal } from '../components/CharacterFormModal';
 import { BooksGrid } from '../components/BooksGrid';
+import { GroupStats } from '../components/GroupStats';
 import styles from '../components/Characters.module.css';
 
 const CharacterPage = () => {
@@ -16,6 +17,7 @@ const CharacterPage = () => {
   const { data: characters, isLoading } = useCharacters();
   const { data: ships = [] } = useShips();
   const [editing, setEditing] = useState(false);
+  const [trope, setTrope] = useState<string | null>(null);
   const c = characters?.find(x => x.id === id);
 
   if (isLoading) return null;
@@ -43,6 +45,8 @@ const CharacterPage = () => {
               {type && `${type.emoji} ${type.label}`}{type && c.fandom && ' · '}{c.fandom}
             </span>
           )}
+          {c.played_by && <span className={styles.profileMeta}>🎭 Played by {c.played_by}</span>}
+          {(c.aliases?.length ?? 0) > 0 && <span className={styles.profileMeta}>Also known as {c.aliases!.join(', ')}</span>}
           {c.notes && <p className={styles.profileNotes} dir="auto">{c.notes}</p>}
         </div>
         <button className="btn-ghost" onClick={() => setEditing(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: '.35rem' }}>
@@ -57,7 +61,9 @@ const CharacterPage = () => {
         </section>
       )}
 
-      <BooksGrid key={c.id} view={{ type: 'character', id: c.id, name: c.name }} />
+      <GroupStats filters={{ character_id: c.id }} activeTag={trope} onTagClick={setTrope} />
+
+      <BooksGrid key={`${c.id}-${trope ?? ''}`} view={{ type: 'character', id: c.id, name: c.name }} initialTags={trope ? [trope] : undefined} />
 
       {editing && (
         <CharacterFormModal

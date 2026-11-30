@@ -43,6 +43,9 @@ export interface StoredCharacter {
   media_type: MediaType | null;
   notes: string | null;
   created_at: string;
+  /** Details (optional) */
+  played_by?: string | null;
+  aliases?: string[];
 }
 
 export interface StoredList {
@@ -246,7 +249,11 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
     return id;
   };
 
-  const charByName = new Map((await charStore.getAll()).map(c => [norm(c.name), c.id]));
+  const charByName = new Map<string, number>();
+  for (const c of await charStore.getAll()) {
+    charByName.set(norm(c.name), c.id);
+    for (const al of c.aliases ?? []) if (!charByName.has(norm(al))) charByName.set(norm(al), c.id);
+  }
   let charactersCreated = 0;
 
   const MEDIA = ['book', 'tv', 'movie', 'anime', 'game', 'other'];
