@@ -110,6 +110,7 @@ export interface Backup {
   books: StoredBook[];
   lists: StoredList[];
   characters?: StoredCharacter[];
+  ship_names?: Record<string, string>;
 }
 
 export async function exportBackup(): Promise<Backup> {
@@ -121,6 +122,7 @@ export async function exportBackup(): Promise<Backup> {
     books: await db.getAll('books'),
     lists: await db.getAll('lists'),
     characters: await db.getAll('characters'),
+    ship_names: ((await db.get('settings', 'ship_names')) as Record<string, string> | undefined) ?? {},
   };
 }
 
@@ -131,7 +133,7 @@ export async function importBackup(raw: unknown): Promise<{ books: number; lists
     throw new Error('This file is not a Bookshelf backup');
   }
   const db = await getDB();
-  const tx = db.transaction(['books', 'lists', 'characters'], 'readwrite');
+  const tx = db.transaction(['books', 'lists', 'characters', 'settings'], 'readwrite');
   await tx.objectStore('books').clear();
   await tx.objectStore('lists').clear();
   await tx.objectStore('characters').clear();
@@ -142,6 +144,7 @@ export async function importBackup(raw: unknown): Promise<{ books: number; lists
       ...book, tags: book.tags ?? [], list_ids: book.list_ids ?? [], character_ids: book.character_ids ?? [],
     });
   }
+  await tx.objectStore('settings').put(b.ship_names ?? {}, 'ship_names');
   await tx.done;
   return { books: b.books.length, lists: b.lists.length };
 }

@@ -1,4 +1,4 @@
-import { getDB, getSetting, type StoredBook, type StoredList, type StoredCharacter, type MediaType } from './db';
+import { getDB, getSetting, setSetting, type StoredBook, type StoredList, type StoredCharacter, type MediaType } from './db';
 import { fetchArchiveWork, type ArchiveWork } from './archive';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -48,6 +48,7 @@ export interface Stats {
   top_sources: { source: string; count: number }[];
   top_tags: { tag: string; count: number }[];
   top_characters: { id: number; name: string; photo: string | null; count: number }[];
+  top_ships: Ship[];
   books_by_month: { month: string; count: number }[];
 }
 
@@ -66,6 +67,8 @@ export interface BookFilters {
   source?: string;
   list_id?: number;
   character_id?: number;
+  /** Only books that include all of these characters (used for ships). */
+  with_characters?: number[];
   sort_by?: 'date_added' | 'date_read' | 'title' | 'author' | 'rating';
   sort_dir?: 'asc' | 'desc';
   skip?: number;
@@ -111,6 +114,10 @@ export const booksApi = {
       items = items.filter(b => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q));
     }
     if (filters.status) items = items.filter(b => b.status === filters.status);
+    if (filters.with_characters?.length) {
+      const need = filters.with_characters;
+      items = items.filter(b => need.every(id => (b.character_ids ?? []).includes(id)));
+    }
     if (filters.favourite != null) items = items.filter(b => b.is_favourite === filters.favourite);
     if (filters.tag) {
       const t = filters.tag.toLowerCase();
@@ -268,6 +275,7 @@ export const statsApi = {
       avg_rating: rated.length ? Math.round((rated.reduce((a, b) => a + b, 0) / rated.length) * 100) / 100 : null,
       top_sources: tally(all.map(b => b.source_site)).slice(0, 5).map(([source, count]) => ({ source, count })),
       top_tags: tally(all.flatMap(b => b.tags)).slice(0, 10).map(([tag, count]) => ({ tag, count })),
+      top_ships: (await shipsApi.list()).slice(0, 6),
       top_characters: await (async () => {
         const chars = new Map((await db.getAll('characters')).map(c => [c.id, c]));
         const counts = new Map<number, number>();
@@ -355,6 +363,52 @@ export const charactersApi = {
     }
     await tx.objectStore('characters').delete(id);
     await tx.done;
+  },
+};
+
+// ─── Ships ───────────────────────────────────────────────────────────────────
+// A book tagged with exactly two characters counts as a fic for that pairing.
+
+export interface Ship {
+  key: string;            // "smallerId-largerId"
+  a: { id: number; name: string; photo: string | null };
+  b: { id: number; name: string; photo: string | null };
+  count: number;
+  name: string | null;    // optional custom ship name
+}
+
+export const shipKey = (x: number, y: number) => (x < y ? `${x}-${y}` : `${y}-${x}`);
+
+export const shipsApi = {
+  async names(): Promise<Record<string, string>> {
+    return getSetting<Record<string, string>>('ship_names', {});
+  },
+
+  async setName(key: string, name: string) {
+    const names = await shipsApi.names();
+    if (name.trim()) names[key] = name.trim(); else delete names[key];
+    await setSetting('ship_names', names);
+  },
+
+  async list(): Promise<Ship[]> {
+    const db = await getDB();
+    const [books, chars, names] = await Promise.all([db.getAll('books'), db.getAll('characters'), shipsApi.names()]);
+    const byId = new Map(chars.map(c => [c.id, c]));
+    const counts = new Map<string, number>();
+    for (const b of books) {
+      const ids = [...new Set(b.character_ids ?? [])].filter(id => byId.has(id));
+      if (ids.length === 2) {
+        const k = shipKey(ids[0], ids[1]);
+        counts.set(k, (counts.get(k) ?? 0) + 1);
+      }
+    }
+    const pick = (id: number) => { const c = byId.get(id)!; return { id, name: c.name, photo: c.photo }; };
+    return [...counts.entries()]
+      .map(([key, count]) => {
+        const [x, y] = key.split('-').map(Number);
+        return { key, a: pick(x), b: pick(y), count, name: names[key] ?? null };
+      })
+      .sort((p, q) => q.count - p.count || p.a.name.localeCompare(q.a.name));
   },
 };
 

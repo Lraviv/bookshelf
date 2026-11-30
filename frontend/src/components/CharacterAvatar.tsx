@@ -60,3 +60,21 @@ export function CharacterStack({ characters, size = 30, max = 3, className }: St
     </div>
   );
 }
+
+interface PairProps {
+  a: { name: string; photo: string | null };
+  b: { name: string; photo: string | null };
+  size?: number;
+}
+
+/** Two overlapping avatars with a little heart – a ship. */
+export function ShipAvatars({ a, b, size = 44 }: PairProps) {
+  const heart = Math.max(14, size * 0.38);
+  return (
+    <span className={styles.ship} style={{ height: size }}>
+      <CharacterAvatar name={a.name} photo={a.photo} size={size} />
+      <CharacterAvatar name={b.name} photo={b.photo} size={size} className={styles.shipSecond} />
+      <span className={styles.shipHeart} style={{ width: heart, height: heart, fontSize: heart * 0.6 }}>♥</span>
+    </span>
+  );
+}

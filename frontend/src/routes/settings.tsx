@@ -89,7 +89,7 @@ const SettingsPage = () => {
     try {
       const res = await mergeBooks(JSON.parse(await f.text()));
       await invalidateAll();
-      const extra = [res.skipped && `${res.skipped} skipped as duplicates or missing a title`, res.listsCreated && `${res.listsCreated} new lists`].filter(Boolean).join(', ');
+      const extra = [res.skipped && `${res.skipped} skipped as duplicates or missing a title`, res.listsCreated && `${res.listsCreated} new lists`, res.charactersCreated && `${res.charactersCreated} new characters`].filter(Boolean).join(', ');
       toast.success(`Added ${res.added} books${extra ? ` (${extra})` : ''}`);
     } catch (err) {
       toast.error((err as Error).message || 'Could not read file');

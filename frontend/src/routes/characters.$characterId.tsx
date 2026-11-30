@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { ChevronLeft, Pencil } from 'lucide-react';
-import { useCharacters } from '../api/hooks';
+import { useCharacters, useShips } from '../api/hooks';
+import { ShipCards } from '../components/ShipCards';
 import { MEDIA_TYPES } from '../api/client';
 import { CharacterAvatar } from '../components/CharacterAvatar';
 import { CharacterFormModal } from '../components/CharacterFormModal';
@@ -13,6 +14,7 @@ const CharacterPage = () => {
   const id = Number(characterId);
   const navigate = useNavigate();
   const { data: characters, isLoading } = useCharacters();
+  const { data: ships = [] } = useShips();
   const [editing, setEditing] = useState(false);
   const c = characters?.find(x => x.id === id);
 
@@ -47,6 +49,13 @@ const CharacterPage = () => {
           <Pencil size={14} /> Edit
         </button>
       </div>
+
+      {ships.some(s => s.a.id === c.id || s.b.id === c.id) && (
+        <section className={styles.group}>
+          <h2>♥ Ships</h2>
+          <ShipCards ships={ships.filter(s => s.a.id === c.id || s.b.id === c.id)} />
+        </section>
+      )}
 
       <BooksGrid key={c.id} view={{ type: 'character', id: c.id, name: c.name }} />
 

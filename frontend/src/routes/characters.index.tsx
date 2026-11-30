@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { Plus, Search, Users } from 'lucide-react';
-import { useCharacters } from '../api/hooks';
+import { useCharacters, useShips } from '../api/hooks';
+import { ShipCards } from '../components/ShipCards';
 import { MEDIA_TYPES, type MediaType } from '../api/client';
 import { CharacterAvatar } from '../components/CharacterAvatar';
 import { CharacterFormModal } from '../components/CharacterFormModal';
@@ -11,6 +12,7 @@ const typeInfo = (t: MediaType | null) => MEDIA_TYPES.find(m => m.value === t);
 
 const CharactersPage = () => {
   const { data: characters = [], isLoading } = useCharacters();
+  const { data: ships = [] } = useShips();
   const [q, setQ] = useState('');
   const [type, setType] = useState<MediaType | 'all'>('all');
   const [adding, setAdding] = useState(false);
@@ -68,6 +70,13 @@ const CharactersPage = () => {
           <p>No characters yet. Add them here, or straight from a book's form.</p>
           <button className="btn-primary" onClick={() => setAdding(true)}>Add your first character</button>
         </div>
+      )}
+
+      {ships.length > 0 && !q && type === 'all' && (
+        <section className={styles.group}>
+          <h2>♥ Your ships</h2>
+          <ShipCards ships={ships} />
+        </section>
       )}
 
       {groups.map(([fandom, list]) => (

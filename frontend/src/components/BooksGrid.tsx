@@ -7,7 +7,7 @@ import { BookFormModal } from './BookFormModal';
 import type { Book, BookFilters } from '../api/client';
 import styles from './BooksGrid.module.css';
 
-export type View = { type: 'all' | 'favourites' | 'reading' | 'want' | 'stats' } | { type: 'list'; id: number } | { type: 'character'; id: number; name?: string };
+export type View = { type: 'all' | 'favourites' | 'reading' | 'want' | 'stats' } | { type: 'list'; id: number } | { type: 'character'; id: number; name?: string } | { type: 'ship'; ids: [number, number]; name?: string };
 
 interface Props {
   view: View;
@@ -33,6 +33,7 @@ export function BooksGrid({ view }: Props) {
         : undefined,
     list_id: view.type === 'list' ? view.id : undefined,
     character_id: view.type === 'character' ? view.id : undefined,
+    with_characters: view.type === 'ship' ? view.ids : undefined,
     tag: filterTag || undefined,
   };
 
@@ -50,6 +51,7 @@ export function BooksGrid({ view }: Props) {
         : view.type === 'reading' ? 'Currently Reading'
           : view.type === 'want' ? 'Want to Read'
             : view.type === 'character' ? `Books with ${view.name ?? 'this character'}`
+            : view.type === 'ship' ? `${view.name ?? 'Ship'} fics`
               : listName ?? 'List';
 
   return (
@@ -139,7 +141,7 @@ export function BooksGrid({ view }: Props) {
 
       {/* Modal */}
       {editBook !== undefined && (
-        <BookFormModal book={editBook} initialArchiveUrl={sharedUrl} presetCharacterIds={view.type === 'character' ? [view.id] : undefined} onClose={() => { setEditBook(undefined); setSharedUrl(null); clearPendingShare(); }} />
+        <BookFormModal book={editBook} initialArchiveUrl={sharedUrl} presetCharacterIds={view.type === 'character' ? [view.id] : view.type === 'ship' ? view.ids : undefined} onClose={() => { setEditBook(undefined); setSharedUrl(null); clearPendingShare(); }} />
       )}
     </div>
   );

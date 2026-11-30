@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CharactersIndexRouteImport } from './routes/characters.index'
+import { Route as ShipsShipKeyRouteImport } from './routes/ships.$shipKey'
 import { Route as ListsListIdRouteImport } from './routes/lists.$listId'
 import { Route as CharactersCharacterIdRouteImport } from './routes/characters.$characterId'
 import { Route as BooksWantRouteImport } from './routes/books.want'
@@ -32,6 +33,11 @@ const IndexRoute = IndexRouteImport.update({
 const CharactersIndexRoute = CharactersIndexRouteImport.update({
   id: '/characters/',
   path: '/characters/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShipsShipKeyRoute = ShipsShipKeyRouteImport.update({
+  id: '/ships/$shipKey',
+  path: '/ships/$shipKey',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ListsListIdRoute = ListsListIdRouteImport.update({
@@ -74,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/books/want': typeof BooksWantRoute
   '/characters/$characterId': typeof CharactersCharacterIdRoute
   '/lists/$listId': typeof ListsListIdRoute
+  '/ships/$shipKey': typeof ShipsShipKeyRoute
   '/characters/': typeof CharactersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -85,6 +92,7 @@ export interface FileRoutesByTo {
   '/books/want': typeof BooksWantRoute
   '/characters/$characterId': typeof CharactersCharacterIdRoute
   '/lists/$listId': typeof ListsListIdRoute
+  '/ships/$shipKey': typeof ShipsShipKeyRoute
   '/characters': typeof CharactersIndexRoute
 }
 export interface FileRoutesById {
@@ -97,6 +105,7 @@ export interface FileRoutesById {
   '/books/want': typeof BooksWantRoute
   '/characters/$characterId': typeof CharactersCharacterIdRoute
   '/lists/$listId': typeof ListsListIdRoute
+  '/ships/$shipKey': typeof ShipsShipKeyRoute
   '/characters/': typeof CharactersIndexRoute
 }
 export interface FileRouteTypes {
@@ -110,6 +119,7 @@ export interface FileRouteTypes {
     | '/books/want'
     | '/characters/$characterId'
     | '/lists/$listId'
+    | '/ships/$shipKey'
     | '/characters/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -121,6 +131,7 @@ export interface FileRouteTypes {
     | '/books/want'
     | '/characters/$characterId'
     | '/lists/$listId'
+    | '/ships/$shipKey'
     | '/characters'
   id:
     | '__root__'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '/books/want'
     | '/characters/$characterId'
     | '/lists/$listId'
+    | '/ships/$shipKey'
     | '/characters/'
   fileRoutesById: FileRoutesById
 }
@@ -144,6 +156,7 @@ export interface RootRouteChildren {
   BooksWantRoute: typeof BooksWantRoute
   CharactersCharacterIdRoute: typeof CharactersCharacterIdRoute
   ListsListIdRoute: typeof ListsListIdRoute
+  ShipsShipKeyRoute: typeof ShipsShipKeyRoute
   CharactersIndexRoute: typeof CharactersIndexRoute
 }
 
@@ -168,6 +181,13 @@ declare module '@tanstack/react-router' {
       path: '/characters'
       fullPath: '/characters/'
       preLoaderRoute: typeof CharactersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ships/$shipKey': {
+      id: '/ships/$shipKey'
+      path: '/ships/$shipKey'
+      fullPath: '/ships/$shipKey'
+      preLoaderRoute: typeof ShipsShipKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lists/$listId': {
@@ -224,6 +244,7 @@ const rootRouteChildren: RootRouteChildren = {
   BooksWantRoute: BooksWantRoute,
   CharactersCharacterIdRoute: CharactersCharacterIdRoute,
   ListsListIdRoute: ListsListIdRoute,
+  ShipsShipKeyRoute: ShipsShipKeyRoute,
   CharactersIndexRoute: CharactersIndexRoute,
 }
 export const routeTree = rootRouteImport

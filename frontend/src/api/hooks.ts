@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { booksApi, listsApi, statsApi, scrapeApi, charactersApi } from './client';
+import { booksApi, listsApi, statsApi, scrapeApi, charactersApi, shipsApi } from './client';
 import type { BookCreate, BookUpdate, BookFilters, ReadingListCreate, CharacterCreate } from './client';
 import toast from 'react-hot-toast';
 
@@ -14,7 +14,7 @@ export const useCreateBook = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: BookCreate) => booksApi.create(data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['books'] }); qc.invalidateQueries({ queryKey: ['stats'] }); toast.success('Book added!'); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['books'] }); qc.invalidateQueries({ queryKey: ['stats'] }); qc.invalidateQueries({ queryKey: ['ships'] }); toast.success('Book added!'); },
     onError: () => toast.error('Failed to add book'),
   });
 };
@@ -23,7 +23,7 @@ export const useUpdateBook = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: number; data: BookUpdate }) => booksApi.update(id, data),
-    onSuccess: (_, { id }) => { qc.invalidateQueries({ queryKey: ['books'] }); qc.invalidateQueries({ queryKey: ['books', id] }); qc.invalidateQueries({ queryKey: ['stats'] }); toast.success('Book updated!'); },
+    onSuccess: (_, { id }) => { qc.invalidateQueries({ queryKey: ['books'] }); qc.invalidateQueries({ queryKey: ['books', id] }); qc.invalidateQueries({ queryKey: ['stats'] }); qc.invalidateQueries({ queryKey: ['ships'] }); toast.success('Book updated!'); },
     onError: () => toast.error('Failed to update book'),
   });
 };
@@ -32,7 +32,7 @@ export const useDeleteBook = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: number) => booksApi.delete(id),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['books'] }); qc.invalidateQueries({ queryKey: ['stats'] }); toast.success('Book removed'); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['books'] }); qc.invalidateQueries({ queryKey: ['stats'] }); qc.invalidateQueries({ queryKey: ['ships'] }); toast.success('Book removed'); },
     onError: () => toast.error('Failed to delete book'),
   });
 };
@@ -119,6 +119,7 @@ export const useCharacters = () =>
 
 const invalidateCharacterData = (qc: ReturnType<typeof useQueryClient>) => {
   qc.invalidateQueries({ queryKey: ['characters'] });
+  qc.invalidateQueries({ queryKey: ['ships'] });
   qc.invalidateQueries({ queryKey: ['books'] });
   qc.invalidateQueries({ queryKey: ['stats'] });
 };
@@ -157,3 +158,16 @@ export const useCharacterMap = () => {
 
 export const charactersOf = <T,>(ids: number[] | undefined, map: Map<number, T>) =>
   (ids ?? []).map(id => map.get(id)).filter((c): c is T => !!c);
+
+// ─── Ships ───────────────────────────────────────────────────────────────────
+
+export const useShips = () =>
+  useQuery({ queryKey: ['ships'], queryFn: shipsApi.list });
+
+export const useSetShipName = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ key, name }: { key: string; name: string }) => shipsApi.setName(key, name),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['ships'] }); qc.invalidateQueries({ queryKey: ['stats'] }); },
+  });
+};

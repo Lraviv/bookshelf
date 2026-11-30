@@ -1,6 +1,7 @@
 import { useStats } from '../api/hooks';
 import { Link } from '@tanstack/react-router';
 import { CharacterAvatar } from './CharacterAvatar';
+import { ShipCards } from './ShipCards';
 import { BookOpen, Heart, Star, Clock, Bookmark } from 'lucide-react';
 import styles from './StatsPage.module.css';
 
@@ -95,6 +96,14 @@ export function StatsPage() {
               </Link>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Top ships */}
+      {stats.top_ships.length > 0 && (
+        <div className={styles.card}>
+          <h3 className={styles.cardTitle}>Top ships</h3>
+          <ShipCards ships={stats.top_ships} />
         </div>
       )}
 
