@@ -272,3 +272,5 @@
 }
 
 .authorLink { font-size: 13px; color: var(--accent-text); font-weight: 600; text-decoration: none; padding: 6px 0; align-self: flex-start; }
+
+.checkNow { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; align-self: flex-start; font-size: 13px; }

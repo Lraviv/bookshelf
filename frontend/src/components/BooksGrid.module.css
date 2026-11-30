@@ -284,3 +284,5 @@
   .filterBtn { padding: 0 12px; }
   .activeFilters { margin-top: -4px; }
 }
+
+.headerInfo { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }

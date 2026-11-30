@@ -1,5 +1,5 @@
 import { getDB, getSetting, setSetting, type StoredBook, type StoredList, type StoredCharacter, type MediaType } from './db';
-import { fetchArchiveWork, type ArchiveWork } from './archive';
+import { fetchArchiveWork, ARCHIVE_HOST, type ArchiveWork } from './archive';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -179,6 +179,9 @@ export const booksApi = {
       return compare(av, bv) * dir;
     });
 
+    // Fics with new chapters float to the top
+    items.sort((a, b) => Number((b.new_chapters ?? 0) > 0) - Number((a.new_chapters ?? 0) > 0));
+
     const total = items.length;
     const skip = filters.skip ?? 0;
     const limit = filters.limit ?? 10_000;
@@ -217,6 +220,7 @@ export const booksApi = {
     if (!b) throw new Error('Book not found');
     const wasRead = b.status === 'read';
     applyFields(b, data);
+    b.new_chapters = 0; // you've looked at it
     if (!wasRead && b.status === 'read' && data.times_read === undefined) markFinished(b);
     await db.put('books', b);
     return b;
@@ -231,6 +235,7 @@ export const booksApi = {
     const next = Math.min(max, Math.max(0, (b.chapters_read ?? 0) + delta));
     const reachedEnd = b.chapters_total != null && next === b.chapters_total && (b.chapters_read ?? 0) < next;
     b.chapters_read = next;
+    b.new_chapters = 0;
     if (b.status === 'want_to_read' && next > 0) b.status = 'reading';
     await db.put('books', b);
     return { book: b, reachedEnd };
@@ -284,6 +289,49 @@ export interface AuthorSummary {
   top_tags: { tag: string; count: number }[];
   ships: { a: string; b: string; count: number }[];
 }
+
+// ─── Update check ────────────────────────────────────────────────────────────
+
+const isArchiveLink = (url: string | null) => !!url && !!ARCHIVE_HOST && url.includes(ARCHIVE_HOST) && /\/works\/\d+/.test(url);
+
+/** A fic is worth checking if it links to the Archive and isn't known to be complete. */
+export const canCheckForUpdates = (b: Book) =>
+  isArchiveLink(b.source_url) &&
+  !(b.chapters_total != null && b.chapters_published != null && b.chapters_published >= b.chapters_total);
+
+export interface UpdateResult { id: number; title: string; newChapters: number; completed: boolean; error?: string }
+
+export const updatesApi = {
+  async candidates(): Promise<Book[]> {
+    const db = await getDB();
+    return (await db.getAll('books')).filter(canCheckForUpdates);
+  },
+
+  async checkOne(id: number): Promise<UpdateResult> {
+    const db = await getDB();
+    const b = await db.get('books', id);
+    if (!b) throw new Error('Book not found');
+    try {
+      const w = await fetchArchiveWork(b.source_url!, await getSetting<string>('archive_proxy', ''));
+      const before = b.chapters_published ?? b.chapters_read ?? 0;
+      const pub = w.chapters_published ?? before;
+      const gained = b.chapters_published == null ? 0 : Math.max(0, pub - before); // first check just records the count
+      const wasComplete = b.chapters_total != null && b.chapters_published != null && b.chapters_published >= b.chapters_total;
+      const nowComplete = w.chapters_total != null && pub >= w.chapters_total;
+      const completed = nowComplete && !wasComplete && b.chapters_published != null;
+      b.chapters_published = pub;
+      if (w.chapters_total != null) b.chapters_total = w.chapters_total;
+      if (gained > 0) b.new_chapters = (b.new_chapters ?? 0) + gained;
+      if (nowComplete) b.tags = b.tags.filter(t => t.toLowerCase() !== 'wip');
+      else if (!b.tags.some(t => t.toLowerCase() === 'wip') && w.chapters_total == null) b.tags = [...b.tags, 'WIP'];
+      b.last_checked = new Date().toISOString();
+      await db.put('books', b);
+      return { id, title: b.title, newChapters: gained, completed };
+    } catch (e) {
+      return { id, title: b.title, newChapters: 0, completed: false, error: (e as Error).message };
+    }
+  },
+};
 
 export const isPlaceholderAuthor = (name: string) => /^orphan_account$/i.test(name.trim());
 
