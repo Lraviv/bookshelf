@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, Plus, Minus, Tag, Sparkles, Loader2, ImagePlus, Repeat } from 'lucide-react';
+import { X, Plus, Minus, Sparkles, Loader2, ImagePlus, Repeat } from 'lucide-react';
 import { archiveEnabled } from '../api/archive';
 import { toCompactDataUrl, type Book, type BookCreate, type BookStatus } from '../api/client';
-import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover, useStats } from '../api/hooks';
+import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover } from '../api/hooks';
 import { CharacterPicker } from './CharacterPicker';
+import { TagPicker } from './TagPicker';
 import { useEscape } from '../useEscape';
 import { StarRating } from './StarRating';
 import styles from './BookFormModal.module.css';
@@ -28,7 +29,6 @@ const EMPTY: BookCreate = {
 
 export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onClose }: Props) {
   const [form, setForm] = useState<BookCreate>(() => ({ ...EMPTY, character_ids: presetCharacterIds ?? [] }));
-  const [tagInput, setTagInput] = useState('');
   const [characterHints, setCharacterHints] = useState<string[]>([]);
   const [timesTouched, setTimesTouched] = useState(false);
   useEscape(onClose);
@@ -38,7 +38,6 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
   const update = useUpdateBook();
   const scrape = useScrapeArchive();
   const generateCover = useGenerateCover();
-  const { data: stats } = useStats();
   const coverFileRef = useRef<HTMLInputElement>(null);
   const autoImported = useRef(false);
 
@@ -84,15 +83,6 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
 
   const set = (k: keyof BookCreate, v: unknown) =>
     setForm(f => ({ ...f, [k]: v }));
-
-  const addTag = () => {
-    const t = tagInput.trim();
-    if (t && !form.tags.includes(t)) set('tags', [...form.tags, t]);
-    setTagInput('');
-  };
-
-  const removeTag = (t: string) =>
-    set('tags', form.tags.filter(x => x !== t));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -218,8 +208,8 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
               <input dir="auto" id="book-title" value={form.title} onChange={e => set('title', e.target.value)} required />
             </div>
             <div className={styles.field}>
-              <label htmlFor="book-author">Author *</label>
-              <input id="book-author" value={form.author} onChange={e => set('author', e.target.value)} required />
+              <label htmlFor="book-author">Author</label>
+              <input dir="auto" id="book-author" value={form.author} onChange={e => set('author', e.target.value)} placeholder="Unknown" />
             </div>
           </div>
 
@@ -401,51 +391,10 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
             />
           </div>
 
-          {/* Tags */}
+          {/* Tags, tropes & AUs */}
           <div className={styles.field}>
-            <label htmlFor="book-tags">Tags</label>
-            <div className={styles.tagRow}>
-              <input id="book-tags"
-                value={tagInput}
-                onChange={e => setTagInput(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
-                placeholder="Press Enter to add..."
-              />
-              <button type="button" onClick={addTag} className="btn-ghost" style={{ padding: '.5rem .7rem', minWidth: 44, minHeight: 44 }} aria-label="Add tag">
-                <Plus size={15} />
-              </button>
-            </div>
-            
-            {/* Tag suggestions */}
-            {tagInput.trim() && stats?.top_tags && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.4rem' }}>
-                {stats.top_tags
-                  .map(t => t.tag)
-                  .filter(t => t.toLowerCase().includes(tagInput.trim().toLowerCase()) && !form.tags.includes(t))
-                  .slice(0, 5)
-                  .map(t => (
-                    <button 
-                      key={t} 
-                      type="button" 
-                      onClick={() => { set('tags', [...form.tags, t]); setTagInput(''); }}
-                      style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', background: 'var(--bg-3)', border: '1px solid var(--border)', borderRadius: 'var(--radius)', color: 'var(--text-2)' }}
-                    >
-                      + {t}
-                    </button>
-                  ))}
-              </div>
-            )}
-
-            {form.tags.length > 0 && (
-              <div className={styles.tagList}>
-                {form.tags.map(t => (
-                  <span key={t} className={styles.tagChip}>
-                    <Tag size={11} /> {t}
-                    <button type="button" onClick={() => removeTag(t)}><X size={11} /></button>
-                  </span>
-                ))}
-              </div>
-            )}
+            <label htmlFor="book-tags">Tropes & tags</label>
+            <TagPicker value={form.tags} onChange={tags => set('tags', tags)} />
           </div>
 
           {/* Favourite */}
