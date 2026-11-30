@@ -1,4 +1,4 @@
-import { getDB, getSetting, setSetting, type StoredBook, type StoredList, type StoredCharacter, type MediaType } from './db';
+import { getDB, getSetting, setSetting, newId, type StoredBook, type StoredList, type StoredCharacter, type MediaType } from './db';
 import { fetchArchiveWork, ARCHIVE_HOST, type ArchiveWork } from './archive';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -21,6 +21,7 @@ export interface BookCreate {
   date_read?: string;
   notes?: string;
   page_count?: number;
+  word_count?: number | null;
   language?: string;
   character_ids?: number[];
   chapters_read?: number | null;
@@ -56,6 +57,17 @@ export interface Stats {
   top_ships: Ship[];
   most_reread: { id: number; title: string; times_read: number }[];
   books_by_month: { month: string; count: number }[];
+  words: WordStats;
+}
+
+export interface WordStats {
+  /** Words read, counting each reread */
+  total: number;
+  this_year: number;
+  /** Read fics that have / don't have a word count */
+  counted: number;
+  missing: number;
+  longest: { id: number; title: string; words: number } | null;
 }
 
 export interface BooksResponse {
@@ -202,7 +214,7 @@ export const booksApi = {
     const full: Omit<StoredBook, 'id'> = {
       title: '', author: '', source_site: '', source_url: null, rating: null, description: null,
       cover_url: null, tags: [], is_favourite: false, status: 'read', date_read: null,
-      date_added: rec.date_added!, notes: null, page_count: null, language: null, list_ids: [], character_ids: [],
+      date_added: rec.date_added!, notes: null, page_count: null, word_count: null, language: null, list_ids: [], character_ids: [],
       chapters_read: null, chapters_total: null, chapters_published: null, times_read: 0, read_dates: [],
       ...rec,
     };
@@ -210,7 +222,7 @@ export const booksApi = {
       full.times_read = 1;
       full.read_dates = [full.date_read ?? new Date().toISOString()];
     }
-    const id = await db.add('books', full as StoredBook);
+    const id = await db.add('books', { ...full, id: newId() } as StoredBook);
     return { ...(full as StoredBook), id };
   },
 
@@ -320,6 +332,7 @@ export const updatesApi = {
       const nowComplete = w.chapters_total != null && pub >= w.chapters_total;
       const completed = nowComplete && !wasComplete && b.chapters_published != null;
       b.chapters_published = pub;
+      if (w.word_count) b.word_count = w.word_count;
       if (w.chapters_total != null) b.chapters_total = w.chapters_total;
       if (gained > 0) b.new_chapters = (b.new_chapters ?? 0) + gained;
       if (nowComplete) b.tags = b.tags.filter(t => t.toLowerCase() !== 'wip');
@@ -445,7 +458,7 @@ export const listsApi = {
       name: data.name, description: data.description ?? null, color: data.color,
       icon: data.icon ?? null, created_at: new Date().toISOString(),
     };
-    const id = await db.add('lists', rec as StoredList);
+    const id = await db.add('lists', { ...rec, id: newId() } as StoredList);
     return { ...rec, id, book_count: 0 };
   },
 
@@ -489,6 +502,30 @@ export const listsApi = {
   },
 };
 
+function wordStats(all: Book[]): WordStats {
+  const year = String(new Date().getFullYear());
+  const read = all.filter(b => b.status === 'read' || (b.times_read ?? 0) > 0);
+  let total = 0, thisYear = 0, counted = 0;
+  let longest: WordStats['longest'] = null;
+  for (const b of read) {
+    const w = b.word_count;
+    if (!w) continue;
+    counted++;
+    total += w * Math.max(1, b.times_read ?? 0);
+    const datesThisYear = (b.read_dates?.length ? b.read_dates : b.date_read ? [b.date_read] : []).filter(d => d.startsWith(year)).length;
+    thisYear += w * datesThisYear;
+    if (!longest || w > longest.words) longest = { id: b.id, title: b.title, words: w };
+  }
+  return { total, this_year: thisYear, counted, missing: read.length - counted, longest };
+}
+
+/** 41810 → "41.8k", 1234567 → "1.2M" */
+export function formatWords(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1).replace(/\.0$/, '')}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(n >= 100_000 ? 0 : 1).replace(/\.0$/, '')}k`;
+  return String(n);
+}
+
 export const statsApi = {
   async get(): Promise<Stats> {
     const db = await getDB();
@@ -531,6 +568,7 @@ export const statsApi = {
           .map(([id, count]) => ({ id, name: chars.get(id)!.name, photo: chars.get(id)!.photo, count }));
       })(),
       books_by_month: months.map(([month, count]) => ({ month, count })),
+      words: wordStats(all),
     };
   },
 };
@@ -583,7 +621,7 @@ export const charactersApi = {
       notes: clean(data.notes), created_at: new Date().toISOString(),
       played_by: clean(data.played_by), aliases: (data.aliases ?? []).map(a => a.trim()).filter(Boolean),
     };
-    const id = await db.add('characters', rec as StoredCharacter);
+    const id = await db.add('characters', { ...rec, id: newId() } as StoredCharacter);
     return { ...rec, id, book_count: 0 };
   },
 

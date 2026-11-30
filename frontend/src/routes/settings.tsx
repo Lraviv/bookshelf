@@ -7,6 +7,8 @@ import { useInvalidateAll } from '../api/hooks';
 import { getThemePref, setThemePref, type ThemePref } from '../theme';
 import { runBackup, markBackedUp, noteChange, getBackupState, subscribeBackup, setBackupReminders, timeAgo, REMIND_AFTER_CHANGES, REMIND_AFTER_DAYS } from '../backup';
 import { archiveEnabled, testArchiveConnection } from '../api/archive';
+import { SyncSettings } from '../components/SyncSettings';
+import { getSyncConfig, scheduleSync } from '../sync';
 
 const card: React.CSSProperties = {
   background: 'var(--bg-2)', padding: '1.25rem', borderRadius: 'var(--radius)',
@@ -64,7 +66,7 @@ const SettingsPage = () => {
       if (!confirm(`Replace everything on this device with the ${parsed.books?.length ?? 0} books in this backup?`)) return;
       const res = await importBackup(parsed);
       markBackedUp(); // what's on the device now matches a backup file
-      await invalidateAll();
+      await invalidateAll(); scheduleSync(500);
       toast.success(`Restored ${res.books} books and ${res.lists} lists`);
     } catch (err) {
       toast.error((err as Error).message || 'Could not read backup');
@@ -78,7 +80,7 @@ const SettingsPage = () => {
     try {
       const res = await mergeBooks(JSON.parse(await f.text()));
       if (res.added) noteChange(res.added);
-      await invalidateAll();
+      await invalidateAll(); scheduleSync(500);
       const extra = [res.skipped && `${res.skipped} skipped as duplicates or missing a title`, res.listsCreated && `${res.listsCreated} new lists`, res.charactersCreated && `${res.charactersCreated} new characters`].filter(Boolean).join(', ');
       toast.success(`Added ${res.added} books${extra ? ` (${extra})` : ''}`);
     } catch (err) {
@@ -87,9 +89,11 @@ const SettingsPage = () => {
   };
 
   const handleClear = async () => {
-    if (!confirm('Delete ALL books and lists from this device? Export a backup first if you might want them back.')) return;
+    if (!confirm(getSyncConfig()
+      ? 'Delete ALL books and lists? Sync is on, so they will be deleted from your other devices too. Export a backup first if you might want them back.'
+      : 'Delete ALL books and lists from this device? Export a backup first if you might want them back.')) return;
     await clearAll();
-    await invalidateAll();
+    await invalidateAll(); scheduleSync(500);
     toast.success('All data cleared');
   };
 
@@ -127,6 +131,8 @@ const SettingsPage = () => {
           ))}
         </div>
       </section>
+
+      <SyncSettings />
 
       <section style={card}>
         <h2 style={{ fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '.5rem' }}><HardDrive size={18} /> Your data</h2>

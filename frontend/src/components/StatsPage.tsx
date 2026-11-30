@@ -2,7 +2,8 @@ import { useStats } from '../api/hooks';
 import { Link } from '@tanstack/react-router';
 import { CharacterAvatar } from './CharacterAvatar';
 import { ShipCards } from './ShipCards';
-import { BookOpen, Heart, Star, Clock, Bookmark, CircleDashed } from 'lucide-react';
+import { BookOpen, Heart, Star, Clock, Bookmark, CircleDashed, Type, CalendarDays } from 'lucide-react';
+import { formatWords } from '../api/client';
 import styles from './StatsPage.module.css';
 
 export function StatsPage() {
@@ -30,7 +31,18 @@ export function StatsPage() {
           value={stats.avg_rating != null ? stats.avg_rating.toFixed(1) + ' / 5' : '—'}
           color="var(--accent)"
         />
+        {stats.words.counted > 0 && <>
+          <KPI icon={<Type size={18} />} label="Words read" value={formatWords(stats.words.total)} color="var(--blue)" />
+          <KPI icon={<CalendarDays size={18} />} label={`Words in ${new Date().getFullYear()}`} value={formatWords(stats.words.this_year)} color="var(--green)" />
+        </>}
       </div>
+      {(stats.words.longest || stats.words.missing > 0) && (
+        <p className={styles.wordsNote}>
+          {stats.words.longest && <>Longest: <strong dir="auto">{stats.words.longest.title}</strong> ({formatWords(stats.words.longest.words)} words). </>}
+          {stats.words.counted > 0 && <>Word totals include rereads. </>}
+          {stats.words.missing > 0 && <>{stats.words.missing} read {stats.words.missing === 1 ? 'fic doesn\'t' : 'fics don\'t'} have a word count yet – open one and use “Update from Archive” to add it.</>}
+        </p>
+      )}
 
       <div className={styles.row}>
         {/* Books by month */}

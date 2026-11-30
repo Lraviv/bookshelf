@@ -13,3 +13,21 @@ so the app needs its own tiny proxy. It's free on Cloudflare and takes about 5 m
 6. In the app: **Settings → Archive import** → paste the address → **Save** → **Test connection**.
 
 The worker only forwards requests to the host in `ALLOWED_HOST`, so nobody else can use it as a general proxy.
+
+## Sync between devices
+
+The same worker can keep a copy of your library so your iPhone, iPad and Mac stay in sync.
+Your data stays in your own Cloudflare account, behind a password you choose. Setup takes about 3 minutes:
+
+1. In the Cloudflare dashboard: **Storage & Databases** → **KV** → **Create** → name it `bookshelf-sync` → **Create**.
+2. Open your worker → **Bindings** (on the worker's **Settings** tab) → **Add binding** → **KV namespace** →
+   Variable name `SYNC`, namespace `bookshelf-sync` → **Add binding**.
+3. **Settings** → **Variables and Secrets** → **Add** → Type **Secret**, Name `SYNC_PASSWORD`,
+   value: a long password you'll remember (you type it once on each device) → **Deploy**.
+4. **Edit code** → replace everything with the latest `worker.js` from this folder → **Deploy**.
+5. In the app on each device: **Settings → Sync between devices** → worker address + password → **Turn on sync**.
+   Start on the device that has your library; the others then download it.
+
+Changes sync a few seconds after you make them and whenever you open the app.
+If two devices change *different* books, both changes are kept. If they change the *same* book before syncing,
+the device that syncs last wins for that book.

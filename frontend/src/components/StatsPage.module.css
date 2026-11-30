@@ -244,3 +244,11 @@
 @media (max-width: 768px) {
   .container { gap: 16px; padding-top: 16px; }
 }
+
+.wordsNote {
+  margin: -0.5rem 0 1.25rem;
+  font-size: 0.85rem;
+  color: var(--text-3);
+  line-height: 1.5;
+}
+.wordsNote strong { color: var(--text-2); font-weight: 600; }
