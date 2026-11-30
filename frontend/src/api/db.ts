@@ -19,6 +19,8 @@ export interface StoredBook {
   date_added: string;
   notes: string | null;
   page_count: number | null;
+  /** Fic length in words (optional) */
+  word_count?: number | null;
   language: string | null;
   list_ids: number[];
   character_ids: number[];
@@ -62,6 +64,17 @@ interface BookshelfDB extends DBSchema {
   lists: { key: number; value: StoredList };
   characters: { key: number; value: StoredCharacter };
   settings: { key: string; value: unknown };
+}
+
+/**
+ * IDs for new records. Time-based + random instead of 1, 2, 3… so two synced devices
+ * adding books at the same time never pick the same number.
+ */
+let lastId = 0;
+export function newId(): number {
+  // Always increasing on this device, even when many records are added in the same millisecond
+  lastId = Math.max(lastId + 1, Date.now() * 1000 + Math.floor(Math.random() * 1000));
+  return lastId;
 }
 
 let dbPromise: Promise<IDBPDatabase<BookshelfDB>> | null = null;
@@ -238,7 +251,7 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
     const key = norm(name);
     let id = listByName.get(key);
     if (id == null) {
-      id = await listsStore.add({
+      id = await listsStore.add({ id: newId(),
         name: name.trim(), description: null, icon: null,
         color: LIST_COLORS[listByName.size % LIST_COLORS.length],
         created_at: new Date().toISOString(),
@@ -263,11 +276,11 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
     const media_type = (MEDIA.includes(d.media_type as string) ? d.media_type : null) as StoredCharacter['media_type'];
     const id = charByName.get(norm(d.name));
     if (id == null) {
-      const newId = await charStore.add({
+      const createdId = await charStore.add({ id: newId(),
         name: d.name.trim(), photo: d.photo ?? null, fandom: d.fandom?.trim() || null, media_type,
         notes: d.notes ?? null, created_at: new Date().toISOString(),
       } as StoredCharacter);
-      charByName.set(norm(d.name), newId);
+      charByName.set(norm(d.name), createdId);
       charactersCreated++;
     } else {
       const c = await charStore.get(id);
@@ -284,7 +297,7 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
     const key = norm(name);
     let id = charByName.get(key);
     if (id == null) {
-      id = await charStore.add({
+      id = await charStore.add({ id: newId(),
         name: name.trim(), photo: null, fandom: null, media_type: null, notes: null,
         created_at: new Date().toISOString(),
       } as StoredCharacter);
@@ -308,7 +321,7 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
     for (const name of b.characters ?? []) if (name?.trim()) character_ids.push(await characterId(name));
 
     const status = b.status === 'reading' || b.status === 'want_to_read' || b.status === 'incomplete' ? b.status : 'read';
-    await booksStore.add({
+    await booksStore.add({ id: newId(),
       title: b.title.trim(),
       author: b.author?.trim() ?? '',
       source_site: b.source_site?.trim() || 'Archive',
@@ -323,6 +336,7 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
       date_added: b.date_added ?? new Date().toISOString(),
       notes: b.notes ?? null,
       page_count: typeof b.page_count === 'number' ? b.page_count : null,
+      word_count: typeof b.word_count === 'number' ? b.word_count : null,
       language: b.language ?? null,
       list_ids,
       character_ids,

@@ -26,7 +26,7 @@ const EMPTY: BookCreate = {
   title: '', author: '', source_site: '', source_url: '',
   rating: undefined, description: '', cover_url: '', tags: [],
   is_favourite: false, status: 'read', date_read: '',
-  notes: '', page_count: undefined, language: '', character_ids: [],
+  notes: '', page_count: undefined, word_count: undefined, language: '', character_ids: [],
   chapters_read: null, chapters_total: null, times_read: 0,
 };
 
@@ -93,6 +93,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
         date_read: book.date_read ? book.date_read.slice(0, 10) : '',
         notes: book.notes ?? '',
         page_count: book.page_count ?? undefined,
+        word_count: book.word_count ?? undefined,
         language: book.language ?? '',
         character_ids: [...(book.character_ids ?? [])],
         chapters_read: book.chapters_read ?? null,
@@ -147,14 +148,21 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
       }
       const { character_names, ...data } = work;
       setCharacterHints(character_names ?? []);
+      // Editing an existing book: only fill what's missing, plus length & chapters (which change)
+      const isEmpty = (v: unknown) => v == null || v === '';
+      const current = form as unknown as Record<string, unknown>;
+      const fill = book
+        ? Object.fromEntries(Object.entries(data).filter(([k, v]) =>
+            !isEmpty(v) && (['word_count', 'chapters_total', 'chapters_published'].includes(k) || isEmpty(current[k]))))
+        : data;
       setForm(f => ({
         ...f,
-        ...data,
+        ...fill,
         tags: [...f.tags, ...(data.tags || [])].filter((v, i, a) => a.indexOf(v) === i) // merge unique tags
       }));
       setArchiveUrl('');
       setShowImport(false);
-      toast.success('Archive details imported!');
+      toast.success(book ? 'Details updated – save to keep them' : 'Archive details imported!');
     } catch (e) {
       // Error handled by hook
     }
@@ -198,11 +206,11 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
         </div>
 
         <form onSubmit={handleSubmit} className={styles.form}>
-          {!book && archiveEnabled && (
+          {archiveEnabled && (
             <div className={styles.importToggleContainer}>
               {!showImport ? (
                 <button type="button" className={styles.importToggleBtn} onClick={() => setShowImport(true)}>
-                  + Import from Archive
+                  {book ? '+ Update from Archive (word count, chapters…)' : '+ Import from Archive'}
                 </button>
               ) : (
                 <div className={styles.importSection}>
@@ -309,11 +317,12 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
               <input id="book-date-read" type="date" value={form.date_read as string} onChange={e => set('date_read', e.target.value)} />
             </div>
             <div className={styles.field}>
-              <label htmlFor="book-pages">Pages</label>
-              <input id="book-pages"
-                type="number" min={1}
-                value={form.page_count ?? ''}
-                onChange={e => set('page_count', e.target.value ? +e.target.value : undefined)}
+              <label htmlFor="book-words">Words</label>
+              <input id="book-words"
+                type="number" min={1} inputMode="numeric"
+                value={form.word_count ?? ''}
+                placeholder="e.g. 41810"
+                onChange={e => set('word_count', e.target.value ? +e.target.value : undefined)}
               />
             </div>
           </div>
@@ -493,6 +502,14 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
                     {generateCover.isPending ? <Loader2 size={16} className="spinner" /> : <Sparkles size={16} color="var(--accent)" />}
                   </button>
                 </div>
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="book-pages">Pages</label>
+                <input id="book-pages"
+                  type="number" min={1} inputMode="numeric"
+                  value={form.page_count ?? ''}
+                  onChange={e => set('page_count', e.target.value ? +e.target.value : undefined)}
+                />
               </div>
               <div className={styles.field}>
                 <label htmlFor="book-language">Language</label>

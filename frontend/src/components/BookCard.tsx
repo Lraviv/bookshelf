@@ -1,7 +1,7 @@
 import { Heart, ExternalLink, BookOpen, Repeat } from 'lucide-react';
 import { ProgressBar, showsProgress } from './ProgressBar';
 import { Link } from '@tanstack/react-router';
-import { isPlaceholderAuthor, shipKey, type Book } from '../api/client';
+import { formatWords, isPlaceholderAuthor, shipKey, type Book } from '../api/client';
 import { useToggleFavourite, useCharacterMap, charactersOf, useShips } from '../api/hooks';
 import { CharacterStack } from './CharacterAvatar';
 import { CharacterCover } from './CharacterCover';
@@ -87,7 +87,7 @@ export function BookCard({ book, onEdit }: Props) {
               <Repeat size={12} strokeWidth={2.5} /> ×{book.times_read}
             </span>
           )}
-          <span className={styles.source}>{book.source_site}</span>
+          <span className={styles.source}>{book.source_site}{book.word_count ? ` · ${formatWords(book.word_count)} words` : ''}</span>
         </div>
 
         <h2 className={styles.title} dir="auto">
