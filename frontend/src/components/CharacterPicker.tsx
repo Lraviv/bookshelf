@@ -26,7 +26,7 @@ export function CharacterPicker({ value, onChange, suggestions = [] }: Props) {
   const query = norm(q);
   const matches = all
     .filter(c => !value.includes(c.id))
-    .filter(c => !query || norm(c.name).includes(query) || norm(c.fandom ?? '').includes(query))
+    .filter(c => !query || norm(c.name).includes(query) || norm(c.fandom ?? '').includes(query) || (c.aliases ?? []).some(a => norm(a).includes(query)))
     .slice(0, 8);
   const exact = all.find(c => norm(c.name) === query);
 
@@ -38,7 +38,7 @@ export function CharacterPicker({ value, onChange, suggestions = [] }: Props) {
       const n = norm(raw);
       if (!n || seen.has(n)) continue;
       seen.add(n);
-      const hit = all.find(c => norm(c.name) === n) ?? all.find(c => n.startsWith(norm(c.name) + ' '));
+      const hit = all.find(c => norm(c.name) === n || (c.aliases ?? []).some(a => norm(a) === n)) ?? all.find(c => n.startsWith(norm(c.name) + ' '));
       if (hit && value.includes(hit.id)) continue;
       out.push(hit ? { label: hit.name, id: hit.id } : { label: raw.replace(/\s*\(.*?\)\s*/g, '').trim() });
     }

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { booksApi, listsApi, statsApi, scrapeApi, charactersApi, shipsApi, getFacets, getAuthors } from './client';
+import { booksApi, listsApi, statsApi, scrapeApi, charactersApi, shipsApi, getFacets, getAuthors, summarize } from './client';
 import type { BookCreate, BookUpdate, BookFilters, ReadingListCreate, CharacterCreate } from './client';
 import toast from 'react-hot-toast';
 
@@ -208,3 +208,6 @@ export const useStartReread = () => {
 
 export const useAuthors = () =>
   useQuery({ queryKey: ['books', 'authors'], queryFn: getAuthors });
+
+export const useSummary = (filters: BookFilters, enabled = true) =>
+  useQuery({ queryKey: ['books', 'summary', filters], queryFn: () => summarize(filters), enabled });

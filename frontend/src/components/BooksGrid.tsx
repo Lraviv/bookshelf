@@ -13,15 +13,17 @@ export type View = { type: 'all' | 'favourites' | 'reading' | 'want' | 'incomple
 
 interface Props {
   view: View;
+  /** Start with these tags selected in Filters (e.g. a trope tapped on a ship page) */
+  initialTags?: string[];
 }
 
-export function BooksGrid({ view }: Props) {
+export function BooksGrid({ view, initialTags }: Props) {
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<BookFilters['sort_by']>('date_added');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [layout, setLayout] = useState<'grid' | 'list'>('grid');
   const [editBook, setEditBook] = useState<Book | null | undefined>(() => (peekPendingShare() ? null : undefined)); // undefined = closed
-  const [adv, setAdv] = useState<AdvancedFilters>(EMPTY_FILTERS);
+  const [adv, setAdv] = useState<AdvancedFilters>(() => ({ ...EMPTY_FILTERS, tags: initialTags ?? [] }));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const charMap = useCharacterMap();
   const { data: lists } = useLists();
