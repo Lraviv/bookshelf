@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Menu, BarChart2, List as ListIcon, Clock, Bookmark, Users, ChevronLeft } from 'lucide-react';
 import { Sidebar } from '../components/Sidebar';
 import { UpdatePrompt } from '../components/UpdatePrompt';
+import { BackupReminder } from '../components/BackupReminder';
 import { useCharacterMap, useLists, useShips } from '../api/hooks';
 
 const TABS = [
@@ -111,6 +112,7 @@ const RootComponent = () => {
         })}
       </nav>
 
+      <BackupReminder />
       <UpdatePrompt />
     </div>
   );
