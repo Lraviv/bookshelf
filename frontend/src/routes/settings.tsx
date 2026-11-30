@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
-import { Settings, Download, Upload, Trash2, HardDrive, ShieldCheck, ShieldAlert, Link2 } from 'lucide-react';
+import { Settings, Download, Upload, FilePlus, Trash2, HardDrive, ShieldCheck, ShieldAlert, Link2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { exportBackup, importBackup, clearAll, getSetting, setSetting, requestPersistentStorage } from '../api/db';
+import { exportBackup, importBackup, mergeBooks, clearAll, getSetting, setSetting, requestPersistentStorage } from '../api/db';
 import { useInvalidateAll } from '../api/hooks';
 import { archiveEnabled } from '../api/archive';
 
@@ -24,6 +24,7 @@ function fmtBytes(n: number) {
 const SettingsPage = () => {
   const invalidateAll = useInvalidateAll();
   const fileRef = useRef<HTMLInputElement>(null);
+  const addRef = useRef<HTMLInputElement>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null);
   const [proxy, setProxy] = useState('');
@@ -81,6 +82,20 @@ const SettingsPage = () => {
     }
   };
 
+  const handleAddFromFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    try {
+      const res = await mergeBooks(JSON.parse(await f.text()));
+      await invalidateAll();
+      const extra = [res.skipped && `${res.skipped} skipped as duplicates or missing a title`, res.listsCreated && `${res.listsCreated} new lists`].filter(Boolean).join(', ');
+      toast.success(`Added ${res.added} books${extra ? ` (${extra})` : ''}`);
+    } catch (err) {
+      toast.error((err as Error).message || 'Could not read file');
+    }
+  };
+
   const handleClear = async () => {
     if (!confirm('Delete ALL books and lists from this device? Export a backup first if you might want them back.')) return;
     await clearAll();
@@ -117,6 +132,11 @@ const SettingsPage = () => {
           <button className="btn-ghost" style={btn} onClick={() => fileRef.current?.click()}><Upload size={16} /> Restore backup</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={handleImport} />
         </div>
+        <div style={row}>
+          <button className="btn-ghost" style={btn} onClick={() => addRef.current?.click()}><FilePlus size={16} /> Add books from file</button>
+          <input ref={addRef} type="file" accept="application/json,.json" hidden onChange={handleAddFromFile} />
+        </div>
+        <p style={hint}><b>Restore</b> replaces everything. <b>Add books</b> keeps your library and only adds books you don't have yet.</p>
         <div style={{ ...hint, display: 'flex', alignItems: 'center', gap: '.4rem' }}>
           {persisted
             ? <><ShieldCheck size={16} color="#5a9a57" /> Storage is persistent – the browser won't auto-delete it.</>
