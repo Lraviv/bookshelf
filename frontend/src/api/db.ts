@@ -22,6 +22,12 @@ export interface StoredBook {
   language: string | null;
   list_ids: number[];
   character_ids: number[];
+  /** Progress & rereads (DB v4) */
+  chapters_read: number | null;
+  chapters_total: number | null;      // null = unknown / "?" (WIP)
+  chapters_published: number | null;  // as last seen on the site (for update checks)
+  times_read: number;                 // completed reads
+  read_dates: string[];               // ISO dates of each completed read
 }
 
 export type MediaType = 'book' | 'tv' | 'movie' | 'anime' | 'game' | 'other';
@@ -56,7 +62,7 @@ let dbPromise: Promise<IDBPDatabase<BookshelfDB>> | null = null;
 
 export function getDB() {
   if (!dbPromise) {
-    dbPromise = openDB<BookshelfDB>('bookshelf', 3, {
+    dbPromise = openDB<BookshelfDB>('bookshelf', 4, {
       async upgrade(db, oldVersion, _newVersion, tx) {
         if (oldVersion < 1) {
           const books = db.createObjectStore('books', { keyPath: 'id', autoIncrement: true });
@@ -88,6 +94,22 @@ export function getDB() {
             if (isDnf || tags.join() !== b.tags.join()) {
               await cur.update({ ...b, tags: [...new Set(tags)], status: isDnf ? 'incomplete' : b.status });
             }
+            cur = await cur.continue();
+          }
+        }
+        if (oldVersion < 4) {
+          const books = tx.objectStore('books');
+          let cur = await books.openCursor();
+          while (cur) {
+            const b = cur.value;
+            await cur.update({
+              ...b,
+              chapters_read: b.chapters_read ?? null,
+              chapters_total: b.chapters_total ?? null,
+              chapters_published: b.chapters_published ?? null,
+              times_read: b.times_read ?? (b.status === 'read' ? 1 : 0),
+              read_dates: b.read_dates ?? (b.status === 'read' && b.date_read ? [b.date_read] : []),
+            });
             cur = await cur.continue();
           }
         }
@@ -159,6 +181,10 @@ export async function importBackup(raw: unknown): Promise<{ books: number; lists
   for (const book of b.books) {
     await tx.objectStore('books').put({
       ...book, tags: book.tags ?? [], list_ids: book.list_ids ?? [], character_ids: book.character_ids ?? [],
+      chapters_read: book.chapters_read ?? null, chapters_total: book.chapters_total ?? null,
+      chapters_published: book.chapters_published ?? null,
+      times_read: book.times_read ?? (book.status === 'read' ? 1 : 0),
+      read_dates: book.read_dates ?? (book.status === 'read' && book.date_read ? [book.date_read] : []),
     });
   }
   await tx.objectStore('settings').put(b.ship_names ?? {}, 'ship_names');
@@ -290,6 +316,11 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
       language: b.language ?? null,
       list_ids,
       character_ids,
+      chapters_read: typeof b.chapters_read === 'number' ? b.chapters_read : null,
+      chapters_total: typeof b.chapters_total === 'number' ? b.chapters_total : null,
+      chapters_published: typeof b.chapters_published === 'number' ? b.chapters_published : null,
+      times_read: typeof b.times_read === 'number' ? b.times_read : (status === 'read' ? 1 : 0),
+      read_dates: Array.isArray(b.read_dates) ? b.read_dates : (status === 'read' && b.date_read ? [b.date_read] : []),
     } as StoredBook);
     added++;
   }

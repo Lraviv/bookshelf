@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, Plus, Tag, Sparkles, Loader2, ImagePlus } from 'lucide-react';
+import { X, Plus, Minus, Tag, Sparkles, Loader2, ImagePlus, Repeat } from 'lucide-react';
 import { archiveEnabled } from '../api/archive';
 import { toCompactDataUrl, type Book, type BookCreate, type BookStatus } from '../api/client';
 import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover, useStats } from '../api/hooks';
@@ -23,12 +23,14 @@ const EMPTY: BookCreate = {
   rating: undefined, description: '', cover_url: '', tags: [],
   is_favourite: false, status: 'read', date_read: '',
   notes: '', page_count: undefined, language: '', character_ids: [],
+  chapters_read: null, chapters_total: null, times_read: 0,
 };
 
 export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onClose }: Props) {
   const [form, setForm] = useState<BookCreate>(() => ({ ...EMPTY, character_ids: presetCharacterIds ?? [] }));
   const [tagInput, setTagInput] = useState('');
   const [characterHints, setCharacterHints] = useState<string[]>([]);
+  const [timesTouched, setTimesTouched] = useState(false);
   useEscape(onClose);
   const [archiveUrl, setArchiveUrl] = useState(initialArchiveUrl ?? '');
   const [showImport, setShowImport] = useState(!!initialArchiveUrl);
@@ -69,6 +71,10 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
         page_count: book.page_count ?? undefined,
         language: book.language ?? '',
         character_ids: [...(book.character_ids ?? [])],
+        chapters_read: book.chapters_read ?? null,
+        chapters_total: book.chapters_total ?? null,
+        chapters_published: book.chapters_published ?? null,
+        times_read: book.times_read ?? 0,
       });
     } else {
       setForm({ ...EMPTY, character_ids: presetCharacterIds ?? [] });
@@ -99,6 +105,8 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
       language: form.language || undefined,
       date_read: form.date_read ? new Date(form.date_read).toISOString() : undefined,
     };
+    // Let the app count a finished read automatically unless the counter was edited by hand
+    if (!timesTouched) delete payload.times_read;
     if (book) {
       await update.mutateAsync({ id: book.id, data: payload });
     } else {
@@ -323,6 +331,58 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
               onChange={e => set('notes', e.target.value)}
               placeholder="Your thoughts..."
             />
+          </div>
+
+          {/* Progress & rereads */}
+          <div className={styles.progressBox}>
+            <div className={styles.field}>
+              <label id="book-progress-label">Chapters read</label>
+              <div className={styles.stepperRow}>
+                <div className={styles.stepper} role="group" aria-labelledby="book-progress-label">
+                  <button type="button" aria-label="One chapter less" onClick={() => set('chapters_read', Math.max(0, (form.chapters_read ?? 0) - 1))}><Minus size={16} /></button>
+                  <input
+                    type="number" min={0} inputMode="numeric" aria-label="Chapters read"
+                    value={form.chapters_read ?? ''}
+                    placeholder="0"
+                    onChange={e => set('chapters_read', e.target.value === '' ? null : Math.max(0, +e.target.value))}
+                  />
+                  <button type="button" aria-label="One chapter more" onClick={() => set('chapters_read', Math.min(form.chapters_total ?? Infinity, (form.chapters_read ?? 0) + 1))}><Plus size={16} /></button>
+                </div>
+                <span className={styles.of}>of</span>
+                <input
+                  className={styles.totalInput}
+                  type="number" min={1} inputMode="numeric" aria-label="Total chapters"
+                  value={form.chapters_total ?? ''}
+                  placeholder="?"
+                  onChange={e => set('chapters_total', e.target.value === '' ? null : Math.max(1, +e.target.value))}
+                />
+              </div>
+              <small className={styles.hint}>
+                {form.chapters_total == null && form.chapters_published
+                  ? `${form.chapters_published} published so far – total unknown (?)`
+                  : "Leave the total empty (?) if the fic isn't finished yet."}
+              </small>
+            </div>
+
+            <div className={styles.field}>
+              <label id="book-times-label">Times read</label>
+              <div className={styles.stepperRow}>
+                <div className={styles.stepper} role="group" aria-labelledby="book-times-label">
+                  <button type="button" aria-label="Read one time less" onClick={() => { setTimesTouched(true); set('times_read', Math.max(0, (form.times_read ?? 0) - 1)); }}><Minus size={16} /></button>
+                  <output aria-live="polite">{form.times_read ?? 0}</output>
+                  <button type="button" aria-label="Read one time more" onClick={() => { setTimesTouched(true); set('times_read', (form.times_read ?? 0) + 1); }}><Plus size={16} /></button>
+                </div>
+                {book && form.status === 'read' && (
+                  <button
+                    type="button"
+                    className={`btn-ghost ${styles.rereadBtn}`}
+                    onClick={() => { set('status', 'reading'); set('chapters_read', 0); toast('Reread started – save to keep it', { icon: '🔁' }); }}
+                  >
+                    <Repeat size={15} /> Read again
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Rating */}

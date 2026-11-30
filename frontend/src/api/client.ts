@@ -23,6 +23,10 @@ export interface BookCreate {
   page_count?: number;
   language?: string;
   character_ids?: number[];
+  chapters_read?: number | null;
+  chapters_total?: number | null;
+  chapters_published?: number | null;
+  times_read?: number;
 }
 
 export type BookUpdate = Partial<BookCreate>;
@@ -50,6 +54,7 @@ export interface Stats {
   top_tags: { tag: string; count: number }[];
   top_characters: { id: number; name: string; photo: string | null; count: number }[];
   top_ships: Ship[];
+  most_reread: { id: number; title: string; times_read: number }[];
   books_by_month: { month: string; count: number }[];
 }
 
@@ -92,6 +97,7 @@ function applyFields(target: Partial<StoredBook>, data: BookUpdate) {
     const v = data[k];
     if (k === 'tags') target.tags = (v as string[]) ?? [];
     else if (k === 'character_ids') target.character_ids = [...new Set((v as number[]) ?? [])];
+    else if (k === 'times_read') target.times_read = Math.max(0, Number(v) || 0);
     else if (k === 'is_favourite') target.is_favourite = !!v;
     else if (k === 'status') target.status = v as BookStatus;
     else if (k === 'title' || k === 'author' || k === 'source_site') target[k] = (v as string) ?? '';
@@ -106,6 +112,15 @@ function compare(a: unknown, b: unknown): number {
 }
 
 // ─── API (local) ─────────────────────────────────────────────────────────────
+
+/** Record a completed read: bump the counter, log today, fill progress to the end. */
+function markFinished(b: StoredBook) {
+  const now = new Date().toISOString();
+  b.times_read = (b.times_read ?? 0) + 1;
+  b.read_dates = [...(b.read_dates ?? []), now];
+  b.date_read = now;
+  if (b.chapters_total != null) b.chapters_read = b.chapters_total;
+}
 
 export const booksApi = {
   async list(filters: BookFilters = {}): Promise<BooksResponse> {
@@ -179,8 +194,13 @@ export const booksApi = {
       title: '', author: '', source_site: '', source_url: null, rating: null, description: null,
       cover_url: null, tags: [], is_favourite: false, status: 'read', date_read: null,
       date_added: rec.date_added!, notes: null, page_count: null, language: null, list_ids: [], character_ids: [],
+      chapters_read: null, chapters_total: null, chapters_published: null, times_read: 0, read_dates: [],
       ...rec,
     };
+    if (full.status === 'read' && !data.times_read) {
+      full.times_read = 1;
+      full.read_dates = [full.date_read ?? new Date().toISOString()];
+    }
     const id = await db.add('books', full as StoredBook);
     return { ...(full as StoredBook), id };
   },
@@ -189,7 +209,44 @@ export const booksApi = {
     const db = await getDB();
     const b = await db.get('books', id);
     if (!b) throw new Error('Book not found');
+    const wasRead = b.status === 'read';
     applyFields(b, data);
+    if (!wasRead && b.status === 'read' && data.times_read === undefined) markFinished(b);
+    await db.put('books', b);
+    return b;
+  },
+
+  /** +1 / −1 chapter. Returns the book and whether it just reached the last chapter. */
+  async bumpProgress(id: number, delta: number): Promise<{ book: Book; reachedEnd: boolean }> {
+    const db = await getDB();
+    const b = await db.get('books', id);
+    if (!b) throw new Error('Book not found');
+    const max = b.chapters_total ?? Infinity;
+    const next = Math.min(max, Math.max(0, (b.chapters_read ?? 0) + delta));
+    const reachedEnd = b.chapters_total != null && next === b.chapters_total && (b.chapters_read ?? 0) < next;
+    b.chapters_read = next;
+    if (b.status === 'want_to_read' && next > 0) b.status = 'reading';
+    await db.put('books', b);
+    return { book: b, reachedEnd };
+  },
+
+  /** Mark as read now (counts a completed read). */
+  async finish(id: number): Promise<Book> {
+    const db = await getDB();
+    const b = await db.get('books', id);
+    if (!b) throw new Error('Book not found');
+    if (b.status !== 'read') { b.status = 'read'; markFinished(b); }
+    await db.put('books', b);
+    return b;
+  },
+
+  /** Start reading again from chapter 0 (the finished read stays counted). */
+  async startReread(id: number): Promise<Book> {
+    const db = await getDB();
+    const b = await db.get('books', id);
+    if (!b) throw new Error('Book not found');
+    b.status = 'reading';
+    b.chapters_read = 0;
     await db.put('books', b);
     return b;
   },
@@ -320,6 +377,9 @@ export const statsApi = {
       top_sources: tally(all.map(b => b.source_site)).slice(0, 5).map(([source, count]) => ({ source, count })),
       top_tags: tally(all.flatMap(b => b.tags)).slice(0, 10).map(([tag, count]) => ({ tag, count })),
       top_ships: (await shipsApi.list()).slice(0, 6),
+      most_reread: all.filter(b => (b.times_read ?? 0) > 1)
+        .sort((a, b) => b.times_read - a.times_read || a.title.localeCompare(b.title))
+        .slice(0, 5).map(b => ({ id: b.id, title: b.title, times_read: b.times_read })),
       top_characters: await (async () => {
         const chars = new Map((await db.getAll('characters')).map(c => [c.id, c]));
         const counts = new Map<number, number>();

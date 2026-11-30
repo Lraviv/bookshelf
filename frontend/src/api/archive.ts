@@ -80,6 +80,7 @@ export function parseArchiveHtml(html: string, sourceUrl: string): ArchiveWork {
   }
 
   const words = parseInt(text('dd.words').replace(/[,\s]/g, ''), 10);
+  const [pub, tot] = text('dd.chapters').split('/').map(x => parseInt(x.replace(/[,\s]/g, ''), 10));
   const language = text('dd.language');
 
   return {
@@ -92,6 +93,8 @@ export function parseArchiveHtml(html: string, sourceUrl: string): ArchiveWork {
     page_count: Number.isFinite(words) ? Math.max(1, Math.floor(words / 250)) : undefined,
     language: language || undefined,
     character_names,
+    chapters_published: Number.isFinite(pub) ? pub : null,
+    chapters_total: Number.isFinite(tot) ? tot : null,
   };
 }
 
