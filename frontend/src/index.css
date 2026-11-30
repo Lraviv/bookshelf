@@ -218,18 +218,15 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
     box-shadow: 0 -4px 16px rgba(120, 100, 140, .06);
   }
   .bottom-nav a {
-    flex: 1; min-width: 0; min-height: 56px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    color: var(--text-2); text-decoration: none;
-  }
-  .tab-pill {
-    width: 56px; height: 32px; border-radius: 16px;
-    display: inline-flex; align-items: center; justify-content: center;
+    flex: 1; min-width: 0; min-height: 56px; margin: 0 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border-radius: 18px; color: var(--text-2); text-decoration: none;
     transition: background .2s ease, color .2s ease;
   }
+  .tab-pill { height: 28px; display: inline-flex; align-items: center; justify-content: center; }
   .tab-label { font-size: 12px; font-weight: 500; white-space: nowrap; }
-  .bottom-nav a.active { color: var(--text); }
-  .bottom-nav a.active .tab-pill { background: var(--accent); color: #3b2a52; }
+  /* Active tab: one filled pill behind icon AND page name */
+  .bottom-nav a.active { background: var(--accent); color: #3b2a52; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
   .bottom-nav a.active .tab-label { font-weight: 700; }
 
   /* ── Floating action button (primary action in the thumb zone) ── */
@@ -248,3 +245,6 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 
 /* Mixed Hebrew/English text: align by its own direction */
 [dir="auto"] { text-align: start; unicode-bidi: plaintext; }
+
+.spinner { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

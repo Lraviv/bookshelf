@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { X, Camera, Trash2 } from 'lucide-react';
+import { X, Camera, Trash2, Link2, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { MEDIA_TYPES, toSquareDataUrl, type Character, type MediaType } from '../api/client';
+import { MEDIA_TYPES, toSquareDataUrl, photoFromUrl, type Character, type MediaType } from '../api/client';
 import { useCharacters, useCreateCharacter, useUpdateCharacter, useDeleteCharacter } from '../api/hooks';
 import { CharacterAvatar } from './CharacterAvatar';
 import modal from './BookFormModal.module.css';
@@ -25,6 +25,25 @@ export function CharacterFormModal({ character, onClose, onDeleted }: Props) {
   const [fandom, setFandom] = useState(character?.fandom ?? '');
   const [mediaType, setMediaType] = useState<MediaType | null>(character?.media_type ?? null);
   const [notes, setNotes] = useState(character?.notes ?? '');
+  const [showUrl, setShowUrl] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState('');
+  const [loadingUrl, setLoadingUrl] = useState(false);
+
+  const applyPhotoUrl = async () => {
+    if (!photoUrl.trim()) return;
+    setLoadingUrl(true);
+    try {
+      const { photo: p, saved } = await photoFromUrl(photoUrl);
+      setPhoto(p);
+      setShowUrl(false);
+      setPhotoUrl('');
+      if (!saved) toast('Saved as a link – that site doesn\'t allow downloading, so the photo needs internet the first time it loads.', { icon: 'ℹ️', duration: 5000 });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoadingUrl(false);
+    }
+  };
 
   const fandoms = useMemo(
     () => [...new Set(all.map(c => c.fandom).filter((f): f is string => !!f))].sort(),
@@ -71,7 +90,28 @@ export function CharacterFormModal({ character, onClose, onDeleted }: Props) {
               <CharacterAvatar name={name || '?'} photo={photo} size={112} />
               <span className={styles.photoBadge}><Camera size={16} /></span>
             </button>
-            {photo && <button type="button" className="btn-ghost" style={{ fontSize: '.8rem' }} onClick={() => setPhoto(null)}>Remove photo</button>}
+            <div className={styles.photoActions}>
+              <button type="button" className="btn-ghost" onClick={() => fileRef.current?.click()}><Camera size={15} /> From photos</button>
+              <button type="button" className="btn-ghost" onClick={() => setShowUrl(v => !v)} aria-expanded={showUrl}><Link2 size={15} /> From link</button>
+              {photo && <button type="button" className="btn-ghost" onClick={() => setPhoto(null)}>Remove</button>}
+            </div>
+            {showUrl && (
+              <div className={styles.urlRow}>
+                <input
+                  type="url"
+                  inputMode="url"
+                  value={photoUrl}
+                  onChange={e => setPhotoUrl(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void applyPhotoUrl(); } }}
+                  placeholder="https://…/photo.jpg"
+                  aria-label="Image link"
+                  autoFocus
+                />
+                <button type="button" className="btn-primary" onClick={applyPhotoUrl} disabled={loadingUrl || !photoUrl.trim()}>
+                  {loadingUrl ? <Loader2 size={16} className="spinner" /> : 'Use'}
+                </button>
+              </div>
+            )}
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
           </div>
 

@@ -69,6 +69,12 @@ export interface BookFilters {
   character_id?: number;
   /** Only books that include all of these characters (used for ships). */
   with_characters?: number[];
+  /** Advanced filters (Filters sheet) */
+  statuses?: BookStatus[];
+  min_rating?: number;
+  tags_all?: string[];
+  sources?: string[];
+  fandoms?: string[];
   sort_by?: 'date_added' | 'date_read' | 'title' | 'author' | 'rating';
   sort_dir?: 'asc' | 'desc';
   skip?: number;
@@ -120,6 +126,18 @@ export const booksApi = {
       items = items.filter(b => need.every(id => (b.character_ids ?? []).includes(id)));
     }
     if (filters.favourite != null) items = items.filter(b => b.is_favourite === filters.favourite);
+    if (filters.statuses?.length) items = items.filter(b => filters.statuses!.includes(b.status));
+    if (filters.min_rating != null) items = items.filter(b => (b.rating ?? 0) >= filters.min_rating!);
+    if (filters.tags_all?.length) {
+      const need = filters.tags_all.map(t => t.toLowerCase());
+      items = items.filter(b => { const have = b.tags.map(t => t.toLowerCase()); return need.every(t => have.includes(t)); });
+    }
+    if (filters.sources?.length) items = items.filter(b => filters.sources!.includes(b.source_site));
+    if (filters.fandoms?.length) {
+      const chars = await db.getAll('characters');
+      const ids = new Set(chars.filter(c => c.fandom && filters.fandoms!.includes(c.fandom)).map(c => c.id));
+      items = items.filter(b => (b.character_ids ?? []).some(id => ids.has(id)));
+    }
     if (filters.tag) {
       const t = filters.tag.toLowerCase();
       items = items.filter(b => b.tags.some(x => x.toLowerCase().includes(t)));
@@ -189,6 +207,29 @@ export const booksApi = {
     return b;
   },
 };
+
+export interface Facets {
+  tags: { tag: string; count: number }[];
+  sources: { source: string; count: number }[];
+  fandoms: { fandom: string; count: number }[];
+}
+
+/** Everything the Filters sheet can offer, with counts. */
+export async function getFacets(): Promise<Facets> {
+  const db = await getDB();
+  const [books, chars] = await Promise.all([db.getAll('books'), db.getAll('characters')]);
+  const tally = (keys: string[]) => {
+    const m = new Map<string, number>();
+    for (const k of keys) if (k) m.set(k, (m.get(k) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  };
+  const fandomOf = new Map(chars.map(c => [c.id, c.fandom]));
+  return {
+    tags: tally(books.flatMap(b => b.tags)).map(([tag, count]) => ({ tag, count })),
+    sources: tally(books.map(b => b.source_site)).map(([source, count]) => ({ source, count })),
+    fandoms: tally(books.flatMap(b => [...new Set((b.character_ids ?? []).map(id => fandomOf.get(id) ?? ''))])).map(([fandom, count]) => ({ fandom, count })),
+  };
+}
 
 export const listsApi = {
   async getAll(): Promise<ReadingList[]> {
@@ -451,6 +492,33 @@ export async function toSquareDataUrl(src: Blob, size = 320): Promise<string> {
     return canvas.toDataURL('image/jpeg', 0.85);
   } finally {
     URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Character photo from a link. Tries to download and keep a local copy (works offline);
+ * if the site blocks that, keeps the link itself (shown when online, then cached by the app).
+ */
+export async function photoFromUrl(raw: string): Promise<{ photo: string; saved: boolean }> {
+  const url = raw.trim();
+  if (!/^https?:\/\//i.test(url)) throw new Error('Paste a link that starts with http(s)://');
+
+  // Make sure it really is an image we can show.
+  await new Promise<void>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error("Couldn't load an image from that link"));
+    img.src = url;
+  });
+
+  try {
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) throw new Error();
+    const blob = await res.blob();
+    if (!blob.type.startsWith('image/')) throw new Error();
+    return { photo: await toSquareDataUrl(blob), saved: true };
+  } catch {
+    return { photo: url, saved: false };
   }
 }
 
