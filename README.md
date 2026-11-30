@@ -42,7 +42,7 @@ npm run build                # outputs frontend/dist (base /bookshelf/ by defaul
 `.github/workflows/deploy-pages.yml` builds and deploys on every push to `main`.
 One-time setup:
 - repo **Settings → Pages → Source: GitHub Actions**
-- repo **Settings → Secrets and variables → Actions → New repository secret**: `ARCHIVE_HOST` = the archive site's host name
+- repo **Settings → Secrets and variables → Actions → New repository secret**: `ARCHIVE_HOST` (or `VITE_ARCHIVE_HOST`) = the archive site's host name only, e.g. `example.org`
   (without it, the link-import feature is simply hidden). For local dev put `VITE_ARCHIVE_HOST=...` in `frontend/.env.local`.
 
 The site will be at `https://<user>.github.io/bookshelf/`.

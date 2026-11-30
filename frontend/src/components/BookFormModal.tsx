@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, Plus, Minus, RefreshCw, Sparkles, Loader2, ImagePlus, Repeat } from 'lucide-react';
-import { archiveEnabled, ARCHIVE_HOST } from '../api/archive';
+import { X, Plus, Minus, RefreshCw, Download, Trash2, Sparkles, Loader2, ImagePlus, Repeat } from 'lucide-react';
+import { archiveEnabled, ARCHIVE_HOST, isArchiveWorkUrl } from '../api/archive';
 import { isPlaceholderAuthor, canCheckForUpdates, updatesApi, toCompactDataUrl, type Book, type BookCreate, type BookStatus } from '../api/client';
-import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover } from '../api/hooks';
+import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover, useFacets, useDeleteBook } from '../api/hooks';
 import { CharacterPicker } from './CharacterPicker';
 import { TagPicker } from './TagPicker';
 import { Link } from '@tanstack/react-router';
@@ -30,11 +30,19 @@ const EMPTY: BookCreate = {
   chapters_read: null, chapters_total: null, times_read: 0,
 };
 
+/** Today as yyyy-mm-dd in the phone's own timezone (for the date input). */
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, presetAuthor, onClose }: Props) {
-  const [form, setForm] = useState<BookCreate>(() => ({ ...EMPTY, author: presetAuthor ?? '', character_ids: presetCharacterIds ?? [] }));
+  const [form, setForm] = useState<BookCreate>(() => ({ ...EMPTY, date_read: today(), author: presetAuthor ?? '', character_ids: presetCharacterIds ?? [] }));
   const [characterHints, setCharacterHints] = useState<string[]>([]);
   const [timesTouched, setTimesTouched] = useState(false);
   const [checking, setChecking] = useState(false);
+  const { data: facets } = useFacets();
+  const del = useDeleteBook();
   const qc = useQueryClient();
 
   const checkNow = async () => {
@@ -92,7 +100,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
         times_read: book.times_read ?? 0,
       });
     } else {
-      setForm({ ...EMPTY, author: presetAuthor ?? '', character_ids: presetCharacterIds ?? [] });
+      setForm({ ...EMPTY, date_read: today(), author: presetAuthor ?? '', character_ids: presetCharacterIds ?? [] });
     }
   }, [book]);
 
@@ -105,11 +113,13 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
     const payload: BookCreate = {
       ...form,
       source_url: form.source_url || undefined,
+      source_site: form.source_site.trim() || 'Archive',
       cover_url: form.cover_url || undefined,
       description: form.description || undefined,
       notes: form.notes || undefined,
       language: form.language || undefined,
-      date_read: form.date_read ? new Date(form.date_read).toISOString() : undefined,
+      // A new book only keeps the (default) date when it's marked Read
+      date_read: form.date_read && (book || form.status === 'read') ? new Date(form.date_read).toISOString() : undefined,
     };
     // Let the app count a finished read automatically unless the counter was edited by hand
     if (!timesTouched) delete payload.times_read;
@@ -234,40 +244,14 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
             </div>
           </div>
 
-          <div className={styles.grid2}>
-            <div className={styles.field}>
-              <label htmlFor="book-source-site">Source site *</label>
-              <input id="book-source-site"
-                value={form.source_site}
-                onChange={e => set('source_site', e.target.value)}
-                placeholder="e.g. Goodreads, Project Gutenberg"
-                required
-              />
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="book-source-url">Source URL</label>
-              <input id="book-source-url"
-                value={form.source_url}
-                onChange={e => set('source_url', e.target.value)}
-                placeholder="https://..."
-                type="url"
-              />
-              {!form.source_url && archiveEnabled && form.title.trim() && (
-                <a
-                  className={styles.authorLink}
-                  href={`https://${ARCHIVE_HOST}/works/search?work_search[query]=${encodeURIComponent(`${form.title} ${isPlaceholderAuthor(form.author) ? '' : form.author}`.trim())}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  🔍 Find on Archive – then paste the link here
-                </a>
-              )}
-              {book && canCheckForUpdates(book) && (
-                <button type="button" className={`btn-ghost ${styles.checkNow}`} onClick={checkNow} disabled={checking}>
-                  <RefreshCw size={14} className={checking ? 'spinner' : undefined} /> {checking ? 'Checking…' : 'Check for new chapters'}
-                </button>
-              )}
-            </div>
+          {/* Characters */}
+          <div className={styles.field}>
+            <label htmlFor="book-characters">Characters</label>
+            <CharacterPicker
+              value={form.character_ids ?? []}
+              onChange={ids => set('character_ids', ids)}
+              suggestions={characterHints}
+            />
           </div>
 
           <div className={styles.grid3}>
@@ -300,64 +284,6 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
           {form.cover_url && (
             <img src={form.cover_url} alt="" className={styles.coverPreview} onError={e => (e.currentTarget.style.display = 'none')} />
           )}
-
-          <div className={styles.grid2}>
-            <div className={styles.field}>
-              <label htmlFor="book-cover-image">Cover image</label>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <input id="book-cover-image" 
-                  style={{ flex: 1, minWidth: 0 }} 
-                  value={form.cover_url?.startsWith('data:') ? '(saved image)' : form.cover_url}
-                  onChange={e => set('cover_url', e.target.value)}
-                  onFocus={e => { if (form.cover_url?.startsWith('data:')) e.target.select(); }}
-                  placeholder="https://..."
-                />
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => coverFileRef.current?.click()}
-                  title="Pick a cover from your photos"
-                  style={{ padding: '0 0.6rem', border: '1px solid var(--border-2)', background: 'var(--bg-3)' }}
-                >
-                  <ImagePlus size={16} />
-                </button>
-                <input ref={coverFileRef} type="file" accept="image/*" hidden onChange={handleCoverFile} />
-                <button 
-                  type="button" 
-                  className="btn-ghost" 
-                  onClick={handleGenerateAiCover} 
-                  disabled={generateCover.isPending}
-                  title="Generate an AI cover based on the book's title, description, and tags" 
-                  style={{ padding: '0 0.6rem', border: '1px solid var(--border-2)', background: 'var(--bg-3)' }}
-                >
-                  {generateCover.isPending ? <Loader2 size={16} className="spinner" /> : <Sparkles size={16} color="var(--accent)" />}
-                </button>
-              </div>
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="book-language">Language</label>
-              <input id="book-language" value={form.language} onChange={e => set('language', e.target.value)} placeholder="e.g. English" />
-            </div>
-          </div>
-
-          <div className={styles.field}>
-            <label htmlFor="book-description">Description</label>
-            <textarea dir="auto" id="book-description"
-              rows={3}
-              value={form.description}
-              onChange={e => set('description', e.target.value)}
-            />
-          </div>
-
-          <div className={styles.field}>
-            <label htmlFor="book-personal-notes">Personal notes</label>
-            <textarea dir="auto" id="book-personal-notes"
-              rows={2}
-              value={form.notes}
-              onChange={e => set('notes', e.target.value)}
-              placeholder="Your thoughts..."
-            />
-          </div>
 
           {/* Progress & rereads */}
           <div className={styles.progressBox}>
@@ -417,16 +343,6 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
             <StarRating value={form.rating ?? null} onChange={v => set('rating', v ?? undefined)} size={30} labelledBy="book-rating-label" />
           </div>
 
-          {/* Characters */}
-          <div className={styles.field}>
-            <label htmlFor="book-characters">Characters</label>
-            <CharacterPicker
-              value={form.character_ids ?? []}
-              onChange={ids => set('character_ids', ids)}
-              suggestions={characterHints}
-            />
-          </div>
-
           {/* Tags, tropes & AUs */}
           <div className={styles.field}>
             <label htmlFor="book-tags">Tropes & tags</label>
@@ -443,7 +359,123 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
             Mark as favourite
           </label>
 
+          <div className={styles.field}>
+            <label htmlFor="book-description">Description</label>
+            <textarea dir="auto" id="book-description"
+              rows={3}
+              value={form.description}
+              onChange={e => set('description', e.target.value)}
+            />
+          </div>
+
+          <div className={styles.field}>
+            <label htmlFor="book-personal-notes">Personal notes</label>
+            <textarea dir="auto" id="book-personal-notes"
+              rows={2}
+              value={form.notes}
+              onChange={e => set('notes', e.target.value)}
+              placeholder="Your thoughts..."
+            />
+          </div>
+
+          {/* Less-used fields, tucked away */}
+          <details className={styles.more} open={!!book && !book.source_url && archiveEnabled}>
+            <summary>More details <span>link, source, cover, pages, language</span></summary>
+            <div className={styles.moreBody}>
+            <div className={styles.grid2}>
+              <div className={styles.field}>
+                <label htmlFor="book-source-site">Source site</label>
+                <input id="book-source-site"
+                  value={form.source_site}
+                  onChange={e => set('source_site', e.target.value)}
+                  placeholder="Archive"
+                  list="source-sites"
+                />
+                <datalist id="source-sites">{(facets?.sources ?? []).map(x => <option key={x.source} value={x.source} />)}</datalist>
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="book-source-url">Source URL</label>
+                <input id="book-source-url"
+                  value={form.source_url}
+                  onChange={e => set('source_url', e.target.value)}
+                  placeholder="https://..."
+                  type="url"
+                />
+                {!book && archiveEnabled && isArchiveWorkUrl(form.source_url) && (
+                  <button type="button" className={`btn-primary ${styles.checkNow}`} onClick={() => handleImportArchive(form.source_url)} disabled={scrape.isPending}>
+                    {scrape.isPending ? <Loader2 size={14} className="spinner" /> : <Download size={14} />} Fetch details from this link
+                  </button>
+                )}
+                {!form.source_url && archiveEnabled && form.title.trim() && (
+                  <a
+                    className={styles.authorLink}
+                    href={`https://${ARCHIVE_HOST}/works/search?work_search[query]=${encodeURIComponent(`${form.title} ${isPlaceholderAuthor(form.author) ? '' : form.author}`.trim())}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    🔍 Find on Archive – then paste the link here
+                  </a>
+                )}
+                {book && canCheckForUpdates(book) && (
+                  <button type="button" className={`btn-ghost ${styles.checkNow}`} onClick={checkNow} disabled={checking}>
+                    <RefreshCw size={14} className={checking ? 'spinner' : undefined} /> {checking ? 'Checking…' : 'Check for new chapters'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.grid2}>
+              <div className={styles.field}>
+                <label htmlFor="book-cover-image">Cover image</label>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <input id="book-cover-image" 
+                    style={{ flex: 1, minWidth: 0 }} 
+                    value={form.cover_url?.startsWith('data:') ? '(saved image)' : form.cover_url}
+                    onChange={e => set('cover_url', e.target.value)}
+                    onFocus={e => { if (form.cover_url?.startsWith('data:')) e.target.select(); }}
+                    placeholder="https://..."
+                  />
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => coverFileRef.current?.click()}
+                    title="Pick a cover from your photos"
+                    style={{ padding: '0 0.6rem', border: '1px solid var(--border-2)', background: 'var(--bg-3)' }}
+                  >
+                    <ImagePlus size={16} />
+                  </button>
+                  <input ref={coverFileRef} type="file" accept="image/*" hidden onChange={handleCoverFile} />
+                  <button 
+                    type="button" 
+                    className="btn-ghost" 
+                    onClick={handleGenerateAiCover} 
+                    disabled={generateCover.isPending}
+                    title="Generate an AI cover based on the book's title, description, and tags" 
+                    style={{ padding: '0 0.6rem', border: '1px solid var(--border-2)', background: 'var(--bg-3)' }}
+                  >
+                    {generateCover.isPending ? <Loader2 size={16} className="spinner" /> : <Sparkles size={16} color="var(--accent)" />}
+                  </button>
+                </div>
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="book-language">Language</label>
+                <input id="book-language" value={form.language} onChange={e => set('language', e.target.value)} placeholder="e.g. English" />
+              </div>
+            </div>
+
+            </div>
+          </details>
+
           <div className={styles.footer}>
+            {book && (
+              <button
+                type="button"
+                className={styles.deleteBtn}
+                onClick={() => { if (confirm(`Delete "${book.title}"? This can't be undone.`)) { del.mutate(book.id); onClose(); } }}
+              >
+                <Trash2 size={16} /> Delete
+              </button>
+            )}
             <button type="button" className="btn-ghost" onClick={onClose}>Cancel</button>
             <button type="submit" className="btn-primary" disabled={isPending}>
               {isPending ? 'Saving…' : book ? 'Save changes' : 'Add book'}

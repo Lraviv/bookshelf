@@ -1,4 +1,5 @@
 import styles from './Characters.module.css';
+import { HeartIcon } from './HeartIcon';
 
 const PASTELS = ['#d1bfe3', '#b4d3b2', '#b3cde3', '#f4b3b3', '#fce4b4', '#c9e4de', '#f6c6ea'];
 
@@ -75,7 +76,7 @@ export function ShipAvatars({ a, b, size = 44 }: PairProps) {
     <span className={styles.ship} style={{ height: size }}>
       <CharacterAvatar name={a.name} photo={a.photo} size={size} />
       <CharacterAvatar name={b.name} photo={b.photo} size={size} className={styles.shipSecond} />
-      <span className={styles.shipHeart} style={{ width: heart, height: heart, fontSize: heart * 0.6 }}>♥</span>
+      <span className={styles.shipHeart} style={{ width: heart, height: heart }}><HeartIcon size={Math.round(heart * 0.55)} /></span>
     </span>
   );
 }

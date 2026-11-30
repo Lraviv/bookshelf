@@ -1,10 +1,11 @@
-import { Heart, ExternalLink, Trash2, Pencil, BookOpen, Repeat } from 'lucide-react';
+import { Heart, ExternalLink, BookOpen, Repeat } from 'lucide-react';
 import { ProgressBar, showsProgress } from './ProgressBar';
 import { Link } from '@tanstack/react-router';
 import { isPlaceholderAuthor, shipKey, type Book } from '../api/client';
-import { useToggleFavourite, useDeleteBook, useCharacterMap, charactersOf, useShips } from '../api/hooks';
+import { useToggleFavourite, useCharacterMap, charactersOf, useShips } from '../api/hooks';
 import { CharacterStack } from './CharacterAvatar';
 import { CharacterCover } from './CharacterCover';
+import { HeartIcon } from './HeartIcon';
 import { StarRating } from './StarRating';
 import styles from './BookCard.module.css';
 
@@ -22,7 +23,6 @@ interface Props {
 
 export function BookCard({ book, onEdit }: Props) {
   const toggle = useToggleFavourite();
-  const del = useDeleteBook();
 
   const status = STATUS_LABEL[book.status];
   const characters = charactersOf(book.character_ids, useCharacterMap());
@@ -59,7 +59,7 @@ export function BookCard({ book, onEdit }: Props) {
         {/* Favourite button */}
         <button
           className={styles.favBtn}
-          onClick={() => toggle.mutate(book.id)}
+          onClick={() => { navigator.vibrate?.(8); toggle.mutate(book.id); }}
           title={book.is_favourite ? 'Remove from favourites' : 'Add to favourites'}
           aria-label={book.is_favourite ? 'Remove from favourites' : 'Add to favourites'}
           aria-pressed={book.is_favourite}
@@ -90,9 +90,12 @@ export function BookCard({ book, onEdit }: Props) {
           <span className={styles.source}>{book.source_site}</span>
         </div>
 
-        <h2 className={styles.title} dir="auto">{book.title}</h2>
+        <h2 className={styles.title} dir="auto">
+          {/* The whole card opens the book (stretched button); inner links/buttons sit above it */}
+          <button type="button" className={styles.openBtn} onClick={() => onEdit(book)} aria-label={`Open ${book.title}`}>{book.title}</button>
+        </h2>
         {ship?.name && (
-          <Link to="/ships/$shipKey" params={{ shipKey: ship.key }} className={styles.shipName} dir="auto">♥ {ship.name}</Link>
+          <Link to="/ships/$shipKey" params={{ shipKey: ship.key }} className={styles.shipName} dir="auto"><HeartIcon size={11} /> {ship.name}</Link>
         )}
         {book.author.trim() && !isPlaceholderAuthor(book.author)
           ? <Link to="/authors/$author" params={{ author: book.author.trim() }} className={styles.author} dir="auto">{book.author}</Link>
@@ -121,21 +124,6 @@ export function BookCard({ book, onEdit }: Props) {
       </div>
 
       {/* Actions */}
-      <div className={styles.actions}>
-        <button className={styles.actionBtn} onClick={() => onEdit(book)} title="Edit" aria-label={`Edit ${book.title}`}>
-          <Pencil size={16} />
-        </button>
-        <button
-          className={`${styles.actionBtn} ${styles.dangerBtn}`}
-          onClick={() => {
-            if (confirm(`Delete "${book.title}"?`)) del.mutate(book.id);
-          }}
-          title="Delete"
-          aria-label={`Delete ${book.title}`}
-        >
-          <Trash2 size={16} />
-        </button>
-      </div>
     </div>
   );
 }

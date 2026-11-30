@@ -18,6 +18,14 @@ interface Props {
   initialTags?: string[];
 }
 
+const EMPTY_COPY: Partial<Record<View['type'], [string, string]>> = {
+  all: ['Your shelf is empty', 'Add a fic, or bring in your list from Settings → Add books from file.'],
+  reading: ['Nothing in progress', 'Start something from Want to read, or add a fic you just began.'],
+  want: ['Your to-read list is empty', 'Save fics you want to read later here.'],
+  incomplete: ['No unfinished fics', 'Fics you stop reading partway land here.'],
+  favourites: ['No favourites yet', 'Tap the ♡ on a card to keep it here.'],
+};
+
 /** Stable id for a page, used to remember its filters. */
 function viewId(v: View): string {
   switch (v.type) {
@@ -73,7 +81,7 @@ export function BooksGrid({ view, initialTags }: Props) {
   const activeChips: { key: string; label: string; remove: () => void }[] = [
     ...adv.statuses.map(s => ({ key: 's' + s, label: STATUS_LABEL[s], remove: () => setAdv(a => ({ ...a, statuses: a.statuses.filter(x => x !== s) })) })),
     ...(adv.minRating != null ? [{ key: 'r', label: `★ ${adv.minRating}${adv.minRating < 5 ? '+' : ''}`, remove: () => setAdv(a => ({ ...a, minRating: null })) }] : []),
-    ...(adv.favourite ? [{ key: 'fav', label: '♥ Favourites', remove: () => setAdv(a => ({ ...a, favourite: false })) }] : []),
+    ...(adv.favourite ? [{ key: 'fav', label: 'Favourites', remove: () => setAdv(a => ({ ...a, favourite: false })) }] : []),
     ...adv.fandoms.map(f => ({ key: 'f' + f, label: f, remove: () => setAdv(a => ({ ...a, fandoms: a.fandoms.filter(x => x !== f) })) })),
     ...adv.characters.map(id => ({ key: 'c' + id, label: charMap.get(id)?.name ?? 'Character', remove: () => setAdv(a => ({ ...a, characters: a.characters.filter(x => x !== id) })) })),
     ...adv.tags.map(t => ({ key: 't' + t, label: '#' + t, remove: () => setAdv(a => ({ ...a, tags: a.tags.filter(x => x !== t) })) })),
@@ -195,8 +203,19 @@ export function BooksGrid({ view, initialTags }: Props) {
         <div className={styles.loading}>Loading…</div>
       ) : books.length === 0 ? (
         <div className={styles.empty}>
-          <span>No books found</span>
-          <p>Add your first book with the button above.</p>
+          {activeCount > 0 || search ? (
+            <>
+              <span>No matches</span>
+              <p>Nothing here fits your search or filters.</p>
+              <button className="btn-ghost" onClick={() => { setSearch(''); setAdv(EMPTY_FILTERS); }}>Clear search & filters</button>
+            </>
+          ) : (
+            <>
+              <span>{EMPTY_COPY[view.type]?.[0] ?? 'No books yet'}</span>
+              <p>{EMPTY_COPY[view.type]?.[1] ?? 'Tap “Add book” to add one.'}</p>
+              <button className="btn-primary" onClick={() => setEditBook(null)}><Plus size={15} style={{ marginRight: 6 }} /> Add book</button>
+            </>
+          )}
         </div>
       ) : layout === 'grid' ? (
         <div className={styles.grid}>
@@ -231,15 +250,14 @@ export function BooksGrid({ view, initialTags }: Props) {
 }
 
 // ── Compact list row ──────────────────────────────────────────────────────────
-import { Heart, ExternalLink, Pencil, Trash2 } from 'lucide-react';
-import { useToggleFavourite, useDeleteBook, useCharacterMap, charactersOf } from '../api/hooks';
+import { Heart, ExternalLink } from 'lucide-react';
+import { useToggleFavourite, useCharacterMap, charactersOf } from '../api/hooks';
 import { CharacterStack } from './CharacterAvatar';
 import { showsProgress } from './ProgressBar';
 import { StarRating } from './StarRating';
 
 function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }) {
   const toggle = useToggleFavourite();
-  const del = useDeleteBook();
   const characters = charactersOf(book.character_ids, useCharacterMap());
   const STATUS_COLOR: Record<string, string> = {
     read: 'var(--green)', reading: 'var(--accent)', want_to_read: 'var(--blue)', incomplete: 'var(--yellow)',
@@ -250,7 +268,9 @@ function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }
       <div className={styles.listRowDot} style={{ background: STATUS_COLOR[book.status] }} />
       <div className={styles.listRowMainWrap}>
         <div className={styles.listRowMain}>
-          <span className={styles.listRowTitle}>{book.title}</span>
+          <button type="button" className={styles.listRowOpen} onClick={() => onEdit(book)} aria-label={`Open ${book.title}`}>
+            <span className={styles.listRowTitle} dir="auto">{book.title}</span>
+          </button>
           <span className={styles.listRowAuthor}>{book.author}{showsProgress(book) ? ` · Ch ${book.chapters_read ?? 0}${book.chapters_total ? '/' + book.chapters_total : ''}` : ''}{(book.times_read ?? 0) > 1 ? ` · ×${book.times_read}` : ''}{(book.new_chapters ?? 0) > 0 ? ` · ✨ +${book.new_chapters} new` : ''}</span>
         </div>
         <CharacterStack characters={characters} size={32} />
@@ -266,20 +286,14 @@ function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }
         )}
       </div>
       <div className={styles.listRowActions}>
-        <button onClick={() => toggle.mutate(book.id)} className={styles.iconBtn} aria-label={book.is_favourite ? 'Remove from favourites' : 'Add to favourites'} aria-pressed={book.is_favourite}>
-          <Heart size={13} fill={book.is_favourite ? 'var(--red)' : 'none'} color={book.is_favourite ? 'var(--red)' : 'var(--text-3)'} />
+        <button onClick={() => { navigator.vibrate?.(8); toggle.mutate(book.id); }} className={styles.iconBtn} aria-label={book.is_favourite ? 'Remove from favourites' : 'Add to favourites'} aria-pressed={book.is_favourite}>
+          <Heart size={16} fill={book.is_favourite ? 'var(--red)' : 'none'} color={book.is_favourite ? 'var(--red)' : 'var(--text-3)'} />
         </button>
         {book.source_url && (
           <a href={book.source_url} target="_blank" rel="noreferrer" className={styles.iconBtn} aria-label="Open link">
-            <ExternalLink size={13} />
+            <ExternalLink size={16} />
           </a>
         )}
-        <button onClick={() => onEdit(book)} className={styles.iconBtn} aria-label={`Edit ${book.title}`}><Pencil size={15} /></button>
-        <button
-          className={`${styles.iconBtn} ${styles.danger}`}
-          onClick={() => confirm(`Delete "${book.title}"?`) && del.mutate(book.id)}
-          aria-label={`Delete ${book.title}`}
-        ><Trash2 size={15} /></button>
       </div>
     </div>
   );

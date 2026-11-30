@@ -18,6 +18,7 @@ export function ProgressBar({ book, compact = false }: { book: Book; compact?: b
 
   const plusOne = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    navigator.vibrate?.(8);
     const { reachedEnd } = await bump.mutateAsync({ id: book.id, delta: 1 });
     if (reachedEnd) {
       toast(t => (

@@ -1,5 +1,6 @@
 import { colorFor, initials } from './CharacterAvatar';
 import styles from './CharacterCover.module.css';
+import { HeartIcon } from './HeartIcon';
 
 type C = { id: number; name: string; photo: string | null };
 
@@ -25,10 +26,10 @@ export function CharacterCover({ characters }: { characters: C[] }) {
             {c.photo
               ? <img src={c.photo} alt="" loading="lazy" className={styles.portrait} />
               : <span className={`${styles.portrait} ${styles.initials}`} style={{ background: colors[i] }}>{initials(c.name)}</span>}
-            {shown.length === 2 && i === 0 && <span className={styles.heart} aria-hidden>♥</span>}
           </span>
         ))}
         {extra > 0 && <span className={`${styles.portrait} ${styles.more}`}>+{extra}</span>}
+        {shown.length === 2 && <span className={styles.heart} aria-hidden><HeartIcon size={14} /></span>}
       </div>
     </div>
   );

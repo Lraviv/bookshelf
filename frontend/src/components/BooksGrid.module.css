@@ -286,3 +286,12 @@
 }
 
 .headerInfo { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+
+.listRow { position: relative; }
+.listRowOpen { all: unset; cursor: pointer; display: block; min-width: 0; }
+.listRowOpen::after { content: ''; position: absolute; inset: 0; z-index: 0; }
+.listRowOpen:focus-visible { outline: none; }
+.listRow:has(.listRowOpen:focus-visible) { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+.listRowActions, .listRow a { position: relative; z-index: 1; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.empty button { margin-top: 8px; min-height: 44px; display: inline-flex; align-items: center; }

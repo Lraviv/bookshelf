@@ -34,6 +34,7 @@ export function StatsPage() {
 
       <div className={styles.row}>
         {/* Books by month */}
+        {stats.books_by_month.length > 1 && (
         <div className={`${styles.card} ${styles.wide}`}>
           <h2 className={styles.cardTitle}>Books over time</h2>
           {stats.books_by_month.length === 0
@@ -54,6 +55,7 @@ export function StatsPage() {
             </div>
           }
         </div>
+        )}
 
         {/* Top sources */}
         <div className={styles.card}>

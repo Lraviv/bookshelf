@@ -34,8 +34,9 @@
 .sm { --s: min(31cqw, 60px); }
 
 .heart {
-  position: absolute; right: calc(var(--s) * -0.09 - 12px); bottom: 2px; z-index: 5;
-  width: 26px; height: 26px; border-radius: 50%; background: var(--bg-2); color: var(--heart);
-  display: inline-flex; align-items: center; justify-content: center; font-size: 13px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .16);
+  /* dead centre of the row = middle of the overlap between the two portraits */
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5;
+  width: 28px; height: 28px; border-radius: 50%; background: var(--bg-2); color: var(--heart);
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
 }

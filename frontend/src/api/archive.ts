@@ -25,6 +25,10 @@ function buildProxyUrl(proxy: string, target: string) {
   return proxy.includes('{url}') ? proxy.replace('{url}', enc) : proxy + enc;
 }
 
+/** Does this text contain a link to a work on the Archive? */
+export const isArchiveWorkUrl = (s: string | null | undefined) =>
+  !!s && archiveEnabled && new RegExp(`https?://(?:www\\.)?${escapeRe(ARCHIVE_HOST)}/works/\\d+`).test(s);
+
 export function normalizeArchiveUrl(input: string): string {
   if (!archiveEnabled) throw new Error('Archive import is not configured');
   const m = input.match(new RegExp(`https?://(?:www\\.)?${escapeRe(ARCHIVE_HOST)}/works/\\d+`));
@@ -32,24 +36,55 @@ export function normalizeArchiveUrl(input: string): string {
   return `${m[0].replace('www.', '')}?view_adult=true`;
 }
 
+const proxyName = (p: string) => { try { return new URL(p.replace('{url}', '')).hostname; } catch { return p; } };
+
+/** Try one proxy; returns the page HTML or throws a short, human reason. */
+async function viaProxy(p: string, target: string): Promise<string> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15_000);
+  try {
+    const res = await fetch(buildProxyUrl(p, target), { signal: ctrl.signal });
+    if (res.status === 403 || res.status === 429) throw new Error(`blocked (HTTP ${res.status})`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const html = await res.text();
+    if (/just a moment|cf-chl|challenge-platform/i.test(html)) throw new Error('blocked by the site\'s bot check');
+    if (!html.includes(ARCHIVE_HOST) && !html.includes('work meta')) throw new Error('unexpected page');
+    return html;
+  } catch (e) {
+    const err = e as Error;
+    throw new Error(err.name === 'AbortError' ? 'timed out' : err.message === 'Failed to fetch' ? 'unreachable' : err.message);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function fetchHtml(target: string, customProxy: string): Promise<string> {
   const proxies = [customProxy.trim(), ...PUBLIC_PROXIES].filter(Boolean);
-  let lastErr: unknown;
+  const failures: string[] = [];
   for (const p of proxies) {
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 15_000);
-      const res = await fetch(buildProxyUrl(p, target), { signal: ctrl.signal });
-      clearTimeout(timer);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const html = await res.text();
-      if (!html.includes(ARCHIVE_HOST) && !html.includes('work meta')) throw new Error('Unexpected response');
-      return html;
+      return await viaProxy(p, target);
     } catch (e) {
-      lastErr = e;
+      failures.push(`${proxyName(p)}: ${(e as Error).message}`);
     }
   }
-  throw new Error(`Couldn't reach Archive (${lastErr instanceof Error ? lastErr.message : 'network error'}). Try again, or set your own proxy in Settings.`);
+  throw new Error(`Couldn't load the page through any proxy (${failures.join('; ')}). ${customProxy.trim() ? 'Check your proxy in Settings.' : 'Public proxies are often blocked – set up your own proxy in Settings.'}`);
+}
+
+/** Settings → "Test connection": try each proxy on a real work page and report. */
+export async function testArchiveConnection(customProxy: string, workUrl?: string) {
+  const target = workUrl ? normalizeArchiveUrl(workUrl) : `https://${ARCHIVE_HOST}/works/56443399?view_adult=true`;
+  const proxies = [customProxy.trim(), ...PUBLIC_PROXIES].filter(Boolean);
+  return Promise.all(proxies.map(async p => {
+    const t0 = performance.now();
+    try {
+      const html = await viaProxy(p, target);
+      parseArchiveHtml(html, target);
+      return { proxy: proxyName(p), custom: p === customProxy.trim(), ok: true, detail: `${Math.round(performance.now() - t0)} ms` };
+    } catch (e) {
+      return { proxy: proxyName(p), custom: p === customProxy.trim(), ok: false, detail: (e as Error).message };
+    }
+  }));
 }
 
 export type ArchiveWork = Partial<BookCreate> & { character_names?: string[] };
