@@ -229,7 +229,7 @@ function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }
           <span className={styles.listRowTitle}>{book.title}</span>
           <span className={styles.listRowAuthor}>{book.author}{showsProgress(book) ? ` · Ch ${book.chapters_read ?? 0}${book.chapters_total ? '/' + book.chapters_total : ''}` : ''}{(book.times_read ?? 0) > 1 ? ` · ×${book.times_read}` : ''}{(book.new_chapters ?? 0) > 0 ? ` · ✨ +${book.new_chapters} new` : ''}</span>
         </div>
-        <CharacterStack characters={characters} size={24} />
+        <CharacterStack characters={characters} size={32} />
       </div>
       <span className={styles.listRowSource}>{book.source_site}</span>
       {book.rating != null && <StarRating value={book.rating} readOnly size={13} />}

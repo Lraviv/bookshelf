@@ -1,9 +1,10 @@
 import { Heart, ExternalLink, Trash2, Pencil, BookOpen, Repeat } from 'lucide-react';
 import { ProgressBar, showsProgress } from './ProgressBar';
 import { Link } from '@tanstack/react-router';
-import { isPlaceholderAuthor, type Book } from '../api/client';
-import { useToggleFavourite, useDeleteBook, useCharacterMap, charactersOf } from '../api/hooks';
+import { isPlaceholderAuthor, shipKey, type Book } from '../api/client';
+import { useToggleFavourite, useDeleteBook, useCharacterMap, charactersOf, useShips } from '../api/hooks';
 import { CharacterStack } from './CharacterAvatar';
+import { CharacterCover } from './CharacterCover';
 import { StarRating } from './StarRating';
 import styles from './BookCard.module.css';
 
@@ -25,6 +26,10 @@ export function BookCard({ book, onEdit }: Props) {
 
   const status = STATUS_LABEL[book.status];
   const characters = charactersOf(book.character_ids, useCharacterMap());
+  const { data: ships } = useShips();
+  // Named ship for a two-character fic (e.g. "Dramione")
+  const ship = characters.length === 2 ? ships?.find(s => s.key === shipKey(characters[0].id, characters[1].id)) : undefined;
+  const characterCover = !book.cover_url && characters.length > 0;
 
   return (
     <div className={styles.card}>
@@ -32,10 +37,25 @@ export function BookCard({ book, onEdit }: Props) {
       <div className={styles.cover}>
         {book.cover_url
           ? <img src={book.cover_url} alt={book.title} />
-          : <div className={styles.coverPlaceholder}>
-            <BookOpen size={28} color="var(--text-3)" />
-          </div>
+          : characterCover
+            ? <CharacterCover characters={characters} />
+            : <div className={styles.coverPlaceholder}>
+              <BookOpen size={28} color="var(--text-3)" />
+            </div>
         }
+        {/* Quick open link */}
+        {book.source_url && (
+          <a
+            href={book.source_url}
+            target="_blank"
+            rel="noreferrer"
+            className={styles.linkBtn}
+            title="Open link"
+            aria-label={`Open ${book.title} in a new tab`}
+          >
+            <ExternalLink size={17} />
+          </a>
+        )}
         {/* Favourite button */}
         <button
           className={styles.favBtn}
@@ -53,7 +73,7 @@ export function BookCard({ book, onEdit }: Props) {
         {(book.new_chapters ?? 0) > 0 && (
           <span className={styles.newBadge} aria-label={`${book.new_chapters} new chapters`}>✨ +{book.new_chapters} new</span>
         )}
-        {characters.length > 0 && <CharacterStack characters={characters} size={34} className={styles.characters} />}
+        {characters.length > 0 && !characterCover && <CharacterStack characters={characters} size={44} className={styles.characters} />}
       </div>
 
       {/* Body */}
@@ -71,6 +91,9 @@ export function BookCard({ book, onEdit }: Props) {
         </div>
 
         <h2 className={styles.title} dir="auto">{book.title}</h2>
+        {ship?.name && (
+          <Link to="/ships/$shipKey" params={{ shipKey: ship.key }} className={styles.shipName} dir="auto">♥ {ship.name}</Link>
+        )}
         {book.author.trim() && !isPlaceholderAuthor(book.author)
           ? <Link to="/authors/$author" params={{ author: book.author.trim() }} className={styles.author} dir="auto">{book.author}</Link>
           : <p className={styles.author}>{book.author || '\u00a0'}</p>}
@@ -99,11 +122,6 @@ export function BookCard({ book, onEdit }: Props) {
 
       {/* Actions */}
       <div className={styles.actions}>
-        {book.source_url && (
-          <a href={book.source_url} target="_blank" rel="noreferrer" className={styles.actionBtn} title="Open source" aria-label="Open link">
-            <ExternalLink size={16} />
-          </a>
-        )}
         <button className={styles.actionBtn} onClick={() => onEdit(book)} title="Edit" aria-label={`Edit ${book.title}`}>
           <Pencil size={16} />
         </button>
