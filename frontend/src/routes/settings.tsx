@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Sun, Moon, Smartphone, Palette, Settings, Download, Upload, FilePlus, Trash2, HardDrive, ShieldCheck, ShieldAlert, Link2 } from 'lucide-react';
+import { RefreshCw, CheckCircle2, XCircle, Sun, Moon, Smartphone, Palette, Settings, Download, Upload, FilePlus, Trash2, HardDrive, ShieldCheck, ShieldAlert, Link2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { importBackup, mergeBooks, clearAll, getSetting, setSetting, requestPersistentStorage } from '../api/db';
 import { useInvalidateAll } from '../api/hooks';
 import { getThemePref, setThemePref, type ThemePref } from '../theme';
 import { runBackup, markBackedUp, noteChange, getBackupState, subscribeBackup, setBackupReminders, timeAgo, REMIND_AFTER_CHANGES, REMIND_AFTER_DAYS } from '../backup';
-import { archiveEnabled } from '../api/archive';
+import { archiveEnabled, testArchiveConnection } from '../api/archive';
 
 const card: React.CSSProperties = {
   background: 'var(--bg-2)', padding: '1.25rem', borderRadius: 'var(--radius)',
@@ -31,6 +31,12 @@ const SettingsPage = () => {
   const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null);
   const [proxy, setProxy] = useState('');
   const [theme, setTheme] = useState<ThemePref>(getThemePref);
+  const [testing, setTesting] = useState(false);
+  const [tests, setTests] = useState<Awaited<ReturnType<typeof testArchiveConnection>> | null>(null);
+  const runTest = async () => {
+    setTesting(true); setTests(null);
+    try { setTests(await testArchiveConnection(proxy)); } finally { setTesting(false); }
+  };
   useSyncExternalStore(subscribeBackup, () => localStorage.getItem('bookshelf_backup_state') ?? '');
   const backup = getBackupState();
 
@@ -156,20 +162,46 @@ const SettingsPage = () => {
         {usage && <div style={hint}>Using {fmtBytes(usage.used)} of ~{fmtBytes(usage.quota)} available.</div>}
       </section>
 
-      {archiveEnabled && (
       <section style={card}>
-        <h2 style={{ fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '.5rem' }}><Link2 size={18} /> Archive import proxy</h2>
-        <p style={hint}>
-          Archive blocks direct requests from web apps, so imports go through a CORS proxy. Leave this empty to use free
-          public proxies. For something more reliable, deploy the tiny worker in <code>archive-proxy/</code> to Cloudflare
-          (free) and paste its URL, e.g. <code>https://archive-proxy.you.workers.dev/?url=</code>
-        </p>
-        <div style={{ display: 'flex', gap: '.5rem' }}>
-          <input value={proxy} onChange={e => setProxy(e.target.value)} placeholder="Public proxies (default)" inputMode="url" />
-          <button className="btn-ghost" onClick={saveProxy}>Save</button>
-        </div>
+        <h2 style={{ fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '.5rem' }}><Link2 size={18} /> Archive import</h2>
+        {!archiveEnabled ? (
+          <p style={hint}>
+            <b>Turned off.</b> The site address wasn't set when this version was built. Add the GitHub secret
+            <code> ARCHIVE_HOST</code> (just the host name, e.g. <code>example.org</code>) and run the deploy again.
+          </p>
+        ) : (
+          <>
+            <p style={hint}>
+              The Archive doesn't let web apps load its pages directly, so imports go through a proxy. Free public proxies
+              are used by default but are often blocked. For a reliable import, deploy the tiny worker in
+              <code> archive-proxy/</code> to Cloudflare (free) and paste its address here, e.g.
+              <code> https://archive-proxy.you.workers.dev/?url=</code>
+            </p>
+            <div style={{ display: 'flex', gap: '.5rem' }}>
+              <input value={proxy} onChange={e => setProxy(e.target.value)} placeholder="Public proxies (default)" inputMode="url" aria-label="Your proxy address" />
+              <button className="btn-ghost" onClick={saveProxy}>Save</button>
+            </div>
+            <div>
+              <button className="btn-ghost" style={btn} onClick={runTest} disabled={testing}>
+                <RefreshCw size={15} className={testing ? 'spinner' : undefined} /> {testing ? 'Testing…' : 'Test connection'}
+              </button>
+            </div>
+            {tests && (
+              <ul className="proxy-tests" aria-live="polite">
+                {tests.map(t => (
+                  <li key={t.proxy} className={t.ok ? 'ok' : 'bad'}>
+                    {t.ok ? <CheckCircle2 size={16} /> : <XCircle size={16} />}
+                    <span><b>{t.proxy}</b>{t.custom ? ' (yours)' : ''} – {t.ok ? `works · ${t.detail}` : t.detail}</span>
+                  </li>
+                ))}
+                <li className="proxy-summary">
+                  {tests.some(t => t.ok) ? 'Import should work.' : 'None of the proxies can reach the Archive right now – set up your own proxy (see above).'}
+                </li>
+              </ul>
+            )}
+          </>
+        )}
       </section>
-      )}
 
       <section style={card}>
         <h2 style={{ fontSize: '1.1rem', margin: 0, display: 'flex', alignItems: 'center', gap: '.5rem', color: 'var(--danger)' }}><Trash2 size={18} /> Danger zone</h2>

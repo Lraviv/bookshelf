@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Plus, Search, Users } from 'lucide-react';
 import { useCharacters, useShips } from '../api/hooks';
 import { ShipCards } from '../components/ShipCards';
+import { HeartIcon } from '../components/HeartIcon';
 import { MEDIA_TYPES, type MediaType } from '../api/client';
 import { CharacterAvatar } from '../components/CharacterAvatar';
 import { CharacterFormModal } from '../components/CharacterFormModal';
@@ -78,7 +79,7 @@ const CharactersPage = () => {
 
       {ships.length > 0 && !q && type === 'all' && (
         <section className={styles.group}>
-          <h2>♥ Your ships</h2>
+          <h2><HeartIcon size={13} /> Your ships</h2>
           <ShipCards ships={ships} />
         </section>
       )}

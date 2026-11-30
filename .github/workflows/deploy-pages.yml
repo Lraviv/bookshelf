@@ -32,7 +32,8 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
-          VITE_ARCHIVE_HOST: ${{ secrets.ARCHIVE_HOST }}
+          # accepts the secret under either name
+          VITE_ARCHIVE_HOST: ${{ secrets.ARCHIVE_HOST || secrets.VITE_ARCHIVE_HOST }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/dist

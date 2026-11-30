@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ChevronLeft, Pencil } from 'lucide-react';
 import { useCharacters, useShips } from '../api/hooks';
 import { ShipCards } from '../components/ShipCards';
+import { HeartIcon } from '../components/HeartIcon';
 import { MEDIA_TYPES } from '../api/client';
 import { CharacterAvatar } from '../components/CharacterAvatar';
 import { CharacterFormModal } from '../components/CharacterFormModal';
@@ -56,7 +57,7 @@ const CharacterPage = () => {
 
       {ships.some(s => s.a.id === c.id || s.b.id === c.id) && (
         <section className={styles.group}>
-          <h2>♥ Ships</h2>
+          <h2><HeartIcon size={13} /> Ships</h2>
           <ShipCards ships={ships.filter(s => s.a.id === c.id || s.b.id === c.id)} />
         </section>
       )}

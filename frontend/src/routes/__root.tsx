@@ -97,6 +97,7 @@ const RootComponent = () => {
       />
 
       <main className="app-main">
+        <BackupReminder />
         <Outlet />
       </main>
 
@@ -112,7 +113,6 @@ const RootComponent = () => {
         })}
       </nav>
 
-      <BackupReminder />
       <UpdatePrompt />
     </div>
   );
