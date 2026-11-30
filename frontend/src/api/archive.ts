@@ -47,7 +47,8 @@ async function viaProxy(p: string, target: string): Promise<string> {
   const timer = setTimeout(() => ctrl.abort(), 12_000);
   try {
     const res = await fetch(buildProxyUrl(p, target), { signal: ctrl.signal });
-    if (res.status === 403 || res.status === 429) throw new Error(`blocked (HTTP ${res.status})`);
+    if (res.status === 429) throw new Error('the Archive is busy and asked to slow down (HTTP 429) – try again in a few minutes');
+    if (res.status === 403) throw new Error('blocked (HTTP 403)');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const html = await res.text();
     if (/just a moment|cf-chl|challenge-platform/i.test(html)) throw new Error('blocked by the site\'s bot check');

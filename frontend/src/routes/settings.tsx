@@ -194,7 +194,9 @@ const SettingsPage = () => {
                   </li>
                 ))}
                 <li className="proxy-summary">
-                  {tests.some(t => t.ok) ? 'Import should work.' : 'None of the proxies can reach the Archive right now – set up your own proxy (see above).'}
+                  {tests.some(t => t.ok) ? 'Import should work.'
+                    : tests.some(t => t.custom) ? 'Your proxy is set up, but the Archive didn\'t answer it this time. Try again in a few minutes.'
+                    : 'None of the proxies can reach the Archive right now – set up your own proxy (see above).'}
                 </li>
               </ul>
             )}
