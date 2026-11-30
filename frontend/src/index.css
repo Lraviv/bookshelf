@@ -245,3 +245,6 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 
   .update-banner { bottom: calc(160px + env(safe-area-inset-bottom)); }
 }
+
+/* Mixed Hebrew/English text: align by its own direction */
+[dir="auto"] { text-align: start; unicode-bidi: plaintext; }

@@ -205,7 +205,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
           <div className={styles.grid2}>
             <div className={styles.field}>
               <label htmlFor="book-title">Title *</label>
-              <input id="book-title" value={form.title} onChange={e => set('title', e.target.value)} required />
+              <input dir="auto" id="book-title" value={form.title} onChange={e => set('title', e.target.value)} required />
             </div>
             <div className={styles.field}>
               <label htmlFor="book-author">Author *</label>
@@ -305,7 +305,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
 
           <div className={styles.field}>
             <label htmlFor="book-description">Description</label>
-            <textarea id="book-description"
+            <textarea dir="auto" id="book-description"
               rows={3}
               value={form.description}
               onChange={e => set('description', e.target.value)}
@@ -314,7 +314,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
 
           <div className={styles.field}>
             <label htmlFor="book-personal-notes">Personal notes</label>
-            <textarea id="book-personal-notes"
+            <textarea dir="auto" id="book-personal-notes"
               rows={2}
               value={form.notes}
               onChange={e => set('notes', e.target.value)}
