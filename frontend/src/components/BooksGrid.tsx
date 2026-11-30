@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { peekPendingShare, clearPendingShare } from '../share';
 import { Search, Grid3X3, List, Plus, SlidersHorizontal, X } from 'lucide-react';
 import { useBooks, useLists } from '../api/hooks';
+import { UpdateCheck } from './UpdateCheck';
 import { FiltersSheet, EMPTY_FILTERS, countActive, toBookFilters, type AdvancedFilters } from './FiltersSheet';
 import { BookCard } from './BookCard';
 import { BookFormModal } from './BookFormModal';
@@ -76,9 +77,10 @@ export function BooksGrid({ view }: Props) {
     <div className={styles.container}>
       {/* Header */}
       <div className={styles.header}>
-        <div>
+        <div className={styles.headerInfo}>
           <h1 className={`${styles.heading} ${view.type === 'character' || view.type === 'ship' || view.type === 'author' ? styles.subHeading : 'page-title'}`}>{heading}</h1>
           <span className={styles.count}>{total} book{total !== 1 ? 's' : ''}</span>
+          <UpdateCheck books={books} />
         </div>
         <button className="btn-primary desktop-only" onClick={() => setEditBook(null)}>
           <Plus size={15} style={{ marginRight: '.35rem' }} /> Add book
@@ -223,7 +225,7 @@ function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }
       <div className={styles.listRowMainWrap}>
         <div className={styles.listRowMain}>
           <span className={styles.listRowTitle}>{book.title}</span>
-          <span className={styles.listRowAuthor}>{book.author}{showsProgress(book) ? ` · Ch ${book.chapters_read ?? 0}${book.chapters_total ? '/' + book.chapters_total : ''}` : ''}{(book.times_read ?? 0) > 1 ? ` · ×${book.times_read}` : ''}</span>
+          <span className={styles.listRowAuthor}>{book.author}{showsProgress(book) ? ` · Ch ${book.chapters_read ?? 0}${book.chapters_total ? '/' + book.chapters_total : ''}` : ''}{(book.times_read ?? 0) > 1 ? ` · ×${book.times_read}` : ''}{(book.new_chapters ?? 0) > 0 ? ` · ✨ +${book.new_chapters} new` : ''}</span>
         </div>
         <CharacterStack characters={characters} size={24} />
       </div>

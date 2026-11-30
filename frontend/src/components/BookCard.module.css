@@ -209,3 +209,13 @@
 
 a.author { text-decoration: none; align-self: flex-start; padding: 2px 0; }
 a.author:hover { color: var(--accent-text); text-decoration: underline; }
+
+.newBadge {
+  position: absolute; top: 10px; left: 10px; z-index: 2; white-space: nowrap;
+  display: inline-flex; align-items: center; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 20px;
+  background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 12px rgba(0, 0, 0, .15); animation: pop .4s ease-out;
+}
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.meta { flex-wrap: wrap; gap: 4px; }
+.rereadBadge { white-space: nowrap; }

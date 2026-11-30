@@ -50,6 +50,9 @@ export function BookCard({ book, onEdit }: Props) {
             color={book.is_favourite ? 'var(--red)' : 'var(--text-3)'}
           />
         </button>
+        {(book.new_chapters ?? 0) > 0 && (
+          <span className={styles.newBadge} aria-label={`${book.new_chapters} new chapters`}>✨ +{book.new_chapters} new</span>
+        )}
         {characters.length > 0 && <CharacterStack characters={characters} size={34} className={styles.characters} />}
       </div>
 

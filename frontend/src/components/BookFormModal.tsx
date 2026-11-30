@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, Plus, Minus, Sparkles, Loader2, ImagePlus, Repeat } from 'lucide-react';
-import { archiveEnabled } from '../api/archive';
-import { isPlaceholderAuthor, toCompactDataUrl, type Book, type BookCreate, type BookStatus } from '../api/client';
+import { X, Plus, Minus, RefreshCw, Sparkles, Loader2, ImagePlus, Repeat } from 'lucide-react';
+import { archiveEnabled, ARCHIVE_HOST } from '../api/archive';
+import { isPlaceholderAuthor, canCheckForUpdates, updatesApi, toCompactDataUrl, type Book, type BookCreate, type BookStatus } from '../api/client';
 import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover } from '../api/hooks';
 import { CharacterPicker } from './CharacterPicker';
 import { TagPicker } from './TagPicker';
 import { Link } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEscape } from '../useEscape';
 import { StarRating } from './StarRating';
 import styles from './BookFormModal.module.css';
@@ -33,6 +34,19 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
   const [form, setForm] = useState<BookCreate>(() => ({ ...EMPTY, author: presetAuthor ?? '', character_ids: presetCharacterIds ?? [] }));
   const [characterHints, setCharacterHints] = useState<string[]>([]);
   const [timesTouched, setTimesTouched] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const qc = useQueryClient();
+
+  const checkNow = async () => {
+    if (!book) return;
+    setChecking(true);
+    const r = await updatesApi.checkOne(book.id);
+    setChecking(false);
+    qc.invalidateQueries({ queryKey: ['books'] });
+    if (r.error) toast.error(`Couldn't check: ${r.error}`);
+    else if (r.newChapters) toast.success(`✨ ${r.newChapters} new chapter${r.newChapters > 1 ? 's' : ''}!`);
+    else toast(r.completed ? 'It\'s complete now 🎉' : 'No new chapters yet');
+  };
   useEscape(onClose);
   const [archiveUrl, setArchiveUrl] = useState(initialArchiveUrl ?? '');
   const [showImport, setShowImport] = useState(!!initialArchiveUrl);
@@ -238,6 +252,21 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, pre
                 placeholder="https://..."
                 type="url"
               />
+              {!form.source_url && archiveEnabled && form.title.trim() && (
+                <a
+                  className={styles.authorLink}
+                  href={`https://${ARCHIVE_HOST}/works/search?work_search[query]=${encodeURIComponent(`${form.title} ${isPlaceholderAuthor(form.author) ? '' : form.author}`.trim())}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  🔍 Find on Archive – then paste the link here
+                </a>
+              )}
+              {book && canCheckForUpdates(book) && (
+                <button type="button" className={`btn-ghost ${styles.checkNow}`} onClick={checkNow} disabled={checking}>
+                  <RefreshCw size={14} className={checking ? 'spinner' : undefined} /> {checking ? 'Checking…' : 'Check for new chapters'}
+                </button>
+              )}
             </div>
           </div>
 

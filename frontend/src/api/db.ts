@@ -28,6 +28,9 @@ export interface StoredBook {
   chapters_published: number | null;  // as last seen on the site (for update checks)
   times_read: number;                 // completed reads
   read_dates: string[];               // ISO dates of each completed read
+  /** Update check (optional, added lazily) */
+  last_checked?: string | null;
+  new_chapters?: number;              // chapters published since you last looked (0 = none)
 }
 
 export type MediaType = 'book' | 'tv' | 'movie' | 'anime' | 'game' | 'other';
