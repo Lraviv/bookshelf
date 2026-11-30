@@ -270,3 +270,5 @@
 @media (max-width: 768px) {
   .progressBox { grid-template-columns: 1fr; }
 }
+
+.authorLink { font-size: 13px; color: var(--accent-text); font-weight: 600; text-decoration: none; padding: 6px 0; align-self: flex-start; }

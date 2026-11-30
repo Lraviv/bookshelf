@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CharactersIndexRouteImport } from './routes/characters.index'
+import { Route as AuthorsIndexRouteImport } from './routes/authors.index'
 import { Route as ShipsShipKeyRouteImport } from './routes/ships.$shipKey'
 import { Route as ListsListIdRouteImport } from './routes/lists.$listId'
 import { Route as CharactersCharacterIdRouteImport } from './routes/characters.$characterId'
@@ -20,6 +21,7 @@ import { Route as BooksReadingRouteImport } from './routes/books.reading'
 import { Route as BooksIncompleteRouteImport } from './routes/books.incomplete'
 import { Route as BooksFavouritesRouteImport } from './routes/books.favourites'
 import { Route as BooksAllRouteImport } from './routes/books.all'
+import { Route as AuthorsAuthorRouteImport } from './routes/authors.$author'
 
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
@@ -34,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
 const CharactersIndexRoute = CharactersIndexRouteImport.update({
   id: '/characters/',
   path: '/characters/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthorsIndexRoute = AuthorsIndexRouteImport.update({
+  id: '/authors/',
+  path: '/authors/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShipsShipKeyRoute = ShipsShipKeyRouteImport.update({
@@ -76,10 +83,16 @@ const BooksAllRoute = BooksAllRouteImport.update({
   path: '/books/all',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthorsAuthorRoute = AuthorsAuthorRouteImport.update({
+  id: '/authors/$author',
+  path: '/authors/$author',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/settings': typeof SettingsRoute
+  '/authors/$author': typeof AuthorsAuthorRoute
   '/books/all': typeof BooksAllRoute
   '/books/favourites': typeof BooksFavouritesRoute
   '/books/incomplete': typeof BooksIncompleteRoute
@@ -88,11 +101,13 @@ export interface FileRoutesByFullPath {
   '/characters/$characterId': typeof CharactersCharacterIdRoute
   '/lists/$listId': typeof ListsListIdRoute
   '/ships/$shipKey': typeof ShipsShipKeyRoute
+  '/authors/': typeof AuthorsIndexRoute
   '/characters/': typeof CharactersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/settings': typeof SettingsRoute
+  '/authors/$author': typeof AuthorsAuthorRoute
   '/books/all': typeof BooksAllRoute
   '/books/favourites': typeof BooksFavouritesRoute
   '/books/incomplete': typeof BooksIncompleteRoute
@@ -101,12 +116,14 @@ export interface FileRoutesByTo {
   '/characters/$characterId': typeof CharactersCharacterIdRoute
   '/lists/$listId': typeof ListsListIdRoute
   '/ships/$shipKey': typeof ShipsShipKeyRoute
+  '/authors': typeof AuthorsIndexRoute
   '/characters': typeof CharactersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/settings': typeof SettingsRoute
+  '/authors/$author': typeof AuthorsAuthorRoute
   '/books/all': typeof BooksAllRoute
   '/books/favourites': typeof BooksFavouritesRoute
   '/books/incomplete': typeof BooksIncompleteRoute
@@ -115,6 +132,7 @@ export interface FileRoutesById {
   '/characters/$characterId': typeof CharactersCharacterIdRoute
   '/lists/$listId': typeof ListsListIdRoute
   '/ships/$shipKey': typeof ShipsShipKeyRoute
+  '/authors/': typeof AuthorsIndexRoute
   '/characters/': typeof CharactersIndexRoute
 }
 export interface FileRouteTypes {
@@ -122,6 +140,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/settings'
+    | '/authors/$author'
     | '/books/all'
     | '/books/favourites'
     | '/books/incomplete'
@@ -130,11 +149,13 @@ export interface FileRouteTypes {
     | '/characters/$characterId'
     | '/lists/$listId'
     | '/ships/$shipKey'
+    | '/authors/'
     | '/characters/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/settings'
+    | '/authors/$author'
     | '/books/all'
     | '/books/favourites'
     | '/books/incomplete'
@@ -143,11 +164,13 @@ export interface FileRouteTypes {
     | '/characters/$characterId'
     | '/lists/$listId'
     | '/ships/$shipKey'
+    | '/authors'
     | '/characters'
   id:
     | '__root__'
     | '/'
     | '/settings'
+    | '/authors/$author'
     | '/books/all'
     | '/books/favourites'
     | '/books/incomplete'
@@ -156,12 +179,14 @@ export interface FileRouteTypes {
     | '/characters/$characterId'
     | '/lists/$listId'
     | '/ships/$shipKey'
+    | '/authors/'
     | '/characters/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SettingsRoute: typeof SettingsRoute
+  AuthorsAuthorRoute: typeof AuthorsAuthorRoute
   BooksAllRoute: typeof BooksAllRoute
   BooksFavouritesRoute: typeof BooksFavouritesRoute
   BooksIncompleteRoute: typeof BooksIncompleteRoute
@@ -170,6 +195,7 @@ export interface RootRouteChildren {
   CharactersCharacterIdRoute: typeof CharactersCharacterIdRoute
   ListsListIdRoute: typeof ListsListIdRoute
   ShipsShipKeyRoute: typeof ShipsShipKeyRoute
+  AuthorsIndexRoute: typeof AuthorsIndexRoute
   CharactersIndexRoute: typeof CharactersIndexRoute
 }
 
@@ -194,6 +220,13 @@ declare module '@tanstack/react-router' {
       path: '/characters'
       fullPath: '/characters/'
       preLoaderRoute: typeof CharactersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/authors/': {
+      id: '/authors/'
+      path: '/authors'
+      fullPath: '/authors/'
+      preLoaderRoute: typeof AuthorsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ships/$shipKey': {
@@ -252,12 +285,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BooksAllRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/authors/$author': {
+      id: '/authors/$author'
+      path: '/authors/$author'
+      fullPath: '/authors/$author'
+      preLoaderRoute: typeof AuthorsAuthorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SettingsRoute: SettingsRoute,
+  AuthorsAuthorRoute: AuthorsAuthorRoute,
   BooksAllRoute: BooksAllRoute,
   BooksFavouritesRoute: BooksFavouritesRoute,
   BooksIncompleteRoute: BooksIncompleteRoute,
@@ -266,6 +307,7 @@ const rootRouteChildren: RootRouteChildren = {
   CharactersCharacterIdRoute: CharactersCharacterIdRoute,
   ListsListIdRoute: ListsListIdRoute,
   ShipsShipKeyRoute: ShipsShipKeyRoute,
+  AuthorsIndexRoute: AuthorsIndexRoute,
   CharactersIndexRoute: CharactersIndexRoute,
 }
 export const routeTree = rootRouteImport

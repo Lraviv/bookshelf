@@ -1,6 +1,7 @@
 import { Heart, ExternalLink, Trash2, Pencil, BookOpen, Repeat } from 'lucide-react';
 import { ProgressBar, showsProgress } from './ProgressBar';
-import type { Book } from '../api/client';
+import { Link } from '@tanstack/react-router';
+import { isPlaceholderAuthor, type Book } from '../api/client';
 import { useToggleFavourite, useDeleteBook, useCharacterMap, charactersOf } from '../api/hooks';
 import { CharacterStack } from './CharacterAvatar';
 import { StarRating } from './StarRating';
@@ -67,7 +68,9 @@ export function BookCard({ book, onEdit }: Props) {
         </div>
 
         <h2 className={styles.title} dir="auto">{book.title}</h2>
-        <p className={styles.author}>{book.author}</p>
+        {book.author.trim() && !isPlaceholderAuthor(book.author)
+          ? <Link to="/authors/$author" params={{ author: book.author.trim() }} className={styles.author} dir="auto">{book.author}</Link>
+          : <p className={styles.author}>{book.author || '\u00a0'}</p>}
 
         {showsProgress(book) && <ProgressBar book={book} />}
 

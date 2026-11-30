@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, Plus, Minus, Sparkles, Loader2, ImagePlus, Repeat } from 'lucide-react';
 import { archiveEnabled } from '../api/archive';
-import { toCompactDataUrl, type Book, type BookCreate, type BookStatus } from '../api/client';
+import { isPlaceholderAuthor, toCompactDataUrl, type Book, type BookCreate, type BookStatus } from '../api/client';
 import { useCreateBook, useUpdateBook, useScrapeArchive, useGenerateCover } from '../api/hooks';
 import { CharacterPicker } from './CharacterPicker';
 import { TagPicker } from './TagPicker';
+import { Link } from '@tanstack/react-router';
 import { useEscape } from '../useEscape';
 import { StarRating } from './StarRating';
 import styles from './BookFormModal.module.css';
@@ -16,6 +17,7 @@ interface Props {
   initialArchiveUrl?: string | null;
   /** Characters pre-selected for a new book (e.g. when adding from a character's page). */
   presetCharacterIds?: number[];
+  presetAuthor?: string;
   onClose: () => void;
 }
 
@@ -27,8 +29,8 @@ const EMPTY: BookCreate = {
   chapters_read: null, chapters_total: null, times_read: 0,
 };
 
-export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onClose }: Props) {
-  const [form, setForm] = useState<BookCreate>(() => ({ ...EMPTY, character_ids: presetCharacterIds ?? [] }));
+export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, presetAuthor, onClose }: Props) {
+  const [form, setForm] = useState<BookCreate>(() => ({ ...EMPTY, author: presetAuthor ?? '', character_ids: presetCharacterIds ?? [] }));
   const [characterHints, setCharacterHints] = useState<string[]>([]);
   const [timesTouched, setTimesTouched] = useState(false);
   useEscape(onClose);
@@ -76,7 +78,7 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
         times_read: book.times_read ?? 0,
       });
     } else {
-      setForm({ ...EMPTY, character_ids: presetCharacterIds ?? [] });
+      setForm({ ...EMPTY, author: presetAuthor ?? '', character_ids: presetCharacterIds ?? [] });
     }
   }, [book]);
 
@@ -210,6 +212,11 @@ export function BookFormModal({ book, initialArchiveUrl, presetCharacterIds, onC
             <div className={styles.field}>
               <label htmlFor="book-author">Author</label>
               <input dir="auto" id="book-author" value={form.author} onChange={e => set('author', e.target.value)} placeholder="Unknown" />
+              {book && book.author.trim() && !isPlaceholderAuthor(book.author) && (
+                <Link to="/authors/$author" params={{ author: book.author.trim() }} className={styles.authorLink} onClick={onClose}>
+                  See all fics by {book.author.trim()} →
+                </Link>
+              )}
             </div>
           </div>
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, Clock, Bookmark, BarChart2, Plus, Trash2, Heart, List as ListIcon, X, Settings, ChevronLeft, ChevronRight, Users, CircleDashed } from 'lucide-react';
+import { BookOpen, Clock, Bookmark, BarChart2, Plus, Trash2, Heart, List as ListIcon, X, Settings, ChevronLeft, ChevronRight, Users, CircleDashed, PenLine } from 'lucide-react';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import { useLists, useCreateList, useDeleteList } from '../api/hooks';
 import { useEscape } from '../useEscape';
@@ -77,6 +77,7 @@ export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
           {navItem('/books/incomplete', <CircleDashed size={16} />, 'Incomplete')}
           {navItem('/books/favourites', <Heart size={16} />, 'Favourites')}
           {navItem('/characters', <Users size={16} />, 'Characters')}
+          {navItem('/authors', <PenLine size={16} />, 'Authors')}
         </nav>
 
         <div className={styles.listsSection} style={{ width: '100%' }}>

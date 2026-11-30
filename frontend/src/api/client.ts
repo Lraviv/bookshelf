@@ -81,6 +81,8 @@ export interface BookFilters {
   tags_all?: string[];
   sources?: string[];
   fandoms?: string[];
+  /** Exact author match (case-insensitive) */
+  author?: string;
   sort_by?: 'date_added' | 'date_read' | 'title' | 'author' | 'rating';
   sort_dir?: 'asc' | 'desc';
   skip?: number;
@@ -142,6 +144,10 @@ export const booksApi = {
       items = items.filter(b => need.every(id => (b.character_ids ?? []).includes(id)));
     }
     if (filters.favourite != null) items = items.filter(b => b.is_favourite === filters.favourite);
+    if (filters.author) {
+      const a = filters.author.trim().toLowerCase();
+      items = items.filter(b => b.author.trim().toLowerCase() === a);
+    }
     if (filters.statuses?.length) items = items.filter(b => filters.statuses!.includes(b.status));
     if (filters.min_rating != null) items = items.filter(b => (b.rating ?? 0) >= filters.min_rating!);
     if (filters.tags_all?.length) {
@@ -265,6 +271,58 @@ export const booksApi = {
     return b;
   },
 };
+
+// ─── Authors ─────────────────────────────────────────────────────────────────
+
+export interface AuthorSummary {
+  name: string;
+  count: number;
+  avg_rating: number | null;
+  favourites: number;
+  read: number;
+  incomplete: number;
+  top_tags: { tag: string; count: number }[];
+  ships: { a: string; b: string; count: number }[];
+}
+
+export const isPlaceholderAuthor = (name: string) => /^orphan_account$/i.test(name.trim());
+
+export async function getAuthors(): Promise<AuthorSummary[]> {
+  const db = await getDB();
+  const [books, chars] = await Promise.all([db.getAll('books'), db.getAll('characters')]);
+  const charName = new Map(chars.map(c => [c.id, c.name]));
+  const groups = new Map<string, StoredBook[]>();
+  for (const b of books) {
+    const name = b.author.trim();
+    // "orphan_account" is the Archive's placeholder for authors who left – not a real author
+    if (!name || isPlaceholderAuthor(name)) continue;
+    const key = name.toLowerCase();
+    groups.set(key, [...(groups.get(key) ?? []), b]);
+  }
+  const tally = (keys: string[]) => {
+    const m = new Map<string, number>();
+    for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  };
+  return [...groups.values()].map(list => {
+    // Most common spelling wins
+    const name = tally(list.map(b => b.author.trim()))[0][0];
+    const rated = list.map(b => b.rating).filter((r): r is number => r != null);
+    const pairs = list.map(b => (b.character_ids ?? []).filter(id => charName.has(id)))
+      .filter(ids => ids.length === 2)
+      .map(ids => ids.map(id => charName.get(id)!).sort().join(' × '));
+    return {
+      name,
+      count: list.length,
+      avg_rating: rated.length ? Math.round((rated.reduce((a, b) => a + b, 0) / rated.length) * 10) / 10 : null,
+      favourites: list.filter(b => b.is_favourite).length,
+      read: list.filter(b => b.status === 'read').length,
+      incomplete: list.filter(b => b.status === 'incomplete').length,
+      top_tags: tally(list.flatMap(b => b.tags)).slice(0, 6).map(([tag, count]) => ({ tag, count })),
+      ships: tally(pairs).slice(0, 3).map(([p, count]) => { const [a, b] = p.split(' × '); return { a, b, count }; }),
+    };
+  });
+}
 
 export interface Facets {
   tags: { tag: string; count: number }[];
