@@ -114,6 +114,90 @@ export async function importBackup(raw: unknown): Promise<{ books: number; lists
   return { books: b.books.length, lists: b.lists.length };
 }
 
+// ─── Add books from a file (merge, never deletes) ────────────────────────────
+//
+// Accepts either a full backup or a lighter "books file":
+//   { "app": "bookshelf", "books": [ { "title": "...", "author": "...", "lists": ["Cozy"], ... } ] }
+// Only `title` is required. `lists` (names) are created if missing.
+// Books already in the library (same link, or same title + author) are skipped.
+
+type IncomingBook = Partial<StoredBook> & { title?: string; lists?: string[] };
+
+const norm = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+const LIST_COLORS = ['#d1bfe3', '#b4d3b2', '#b3cde3', '#f4b3b3', '#fce4b4'];
+
+export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped: number; listsCreated: number }> {
+  const data = raw as { app?: string; books?: IncomingBook[] } | IncomingBook[];
+  const incoming = Array.isArray(data) ? data : data?.books;
+  if (!Array.isArray(incoming) || (!Array.isArray(data) && data.app !== 'bookshelf')) {
+    throw new Error('This file is not a Bookshelf books file');
+  }
+
+  const db = await getDB();
+  const tx = db.transaction(['books', 'lists'], 'readwrite');
+  const booksStore = tx.objectStore('books');
+  const listsStore = tx.objectStore('lists');
+
+  const existing = await booksStore.getAll();
+  const seen = new Set<string>();
+  for (const b of existing) {
+    if (b.source_url) seen.add('u:' + norm(b.source_url));
+    seen.add('t:' + norm(b.title) + '|' + norm(b.author));
+  }
+
+  const listByName = new Map((await listsStore.getAll()).map(l => [norm(l.name), l.id]));
+  let listsCreated = 0;
+  const listId = async (name: string) => {
+    const key = norm(name);
+    let id = listByName.get(key);
+    if (id == null) {
+      id = await listsStore.add({
+        name: name.trim(), description: null, icon: null,
+        color: LIST_COLORS[listByName.size % LIST_COLORS.length],
+        created_at: new Date().toISOString(),
+      } as StoredList);
+      listByName.set(key, id);
+      listsCreated++;
+    }
+    return id;
+  };
+
+  let added = 0, skipped = 0;
+  for (const b of incoming) {
+    if (!b?.title?.trim()) { skipped++; continue; }
+    const keys = ['t:' + norm(b.title) + '|' + norm(b.author)];
+    if (b.source_url) keys.push('u:' + norm(b.source_url));
+    if (keys.some(k => seen.has(k))) { skipped++; continue; }
+    keys.forEach(k => seen.add(k));
+
+    const list_ids: number[] = [];
+    for (const name of b.lists ?? []) if (name?.trim()) list_ids.push(await listId(name));
+
+    const status = b.status === 'reading' || b.status === 'want_to_read' ? b.status : 'read';
+    await booksStore.add({
+      title: b.title.trim(),
+      author: b.author?.trim() ?? '',
+      source_site: b.source_site?.trim() || 'Archive',
+      source_url: b.source_url ?? null,
+      rating: typeof b.rating === 'number' ? b.rating : null,
+      description: b.description ?? null,
+      cover_url: b.cover_url ?? null,
+      tags: Array.isArray(b.tags) ? b.tags : [],
+      is_favourite: !!b.is_favourite,
+      status,
+      date_read: b.date_read ?? null,
+      date_added: b.date_added ?? new Date().toISOString(),
+      notes: b.notes ?? null,
+      page_count: typeof b.page_count === 'number' ? b.page_count : null,
+      language: b.language ?? null,
+      list_ids,
+    } as StoredBook);
+    added++;
+  }
+  await tx.done;
+  return { added, skipped, listsCreated };
+}
+
 export async function clearAll() {
   const db = await getDB();
   const tx = db.transaction(['books', 'lists'], 'readwrite');
