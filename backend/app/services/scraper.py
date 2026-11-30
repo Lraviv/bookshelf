@@ -1,3 +1,4 @@
+import os
 import re
 import urllib.request
 from bs4 import BeautifulSoup
@@ -5,7 +6,8 @@ from typing import Dict, Any
 
 def scrape_archive_work(url: str) -> Dict[str, Any]:
     # If the user pastes a chapter URL, extract just the main work URL
-    match = re.search(r'(https?://archiveofourown\.org/works/\d+)', url)
+    host = re.escape(os.getenv('ARCHIVE_HOST', ''))
+    match = re.search(rf'(https?://{host}/works/\d+)', url) if host else None
     if match:
         url = match.group(1)
 

@@ -12,7 +12,7 @@
   "dependencies": {
     "@tanstack/react-query": "^5.100.14",
     "@tanstack/react-router": "^1.170.10",
-    "axios": "^1.16.1",
+    "idb": "^8.0.4",
     "lucide-react": "^1.17.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
@@ -32,6 +32,7 @@
     "globals": "^17.6.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",
-    "vite": "^8.0.12"
+    "vite": "^8.0.12",
+    "vite-plugin-pwa": "^2.0.0"
   }
 }

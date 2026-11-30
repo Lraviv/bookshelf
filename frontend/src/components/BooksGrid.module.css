@@ -232,6 +232,10 @@
   .listRow {
     grid-template-columns: auto 1fr auto;
   }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+  }
   .listRowSource, .listRowTags, .listRowActions > :not(:last-child) {
     display: none;
   }

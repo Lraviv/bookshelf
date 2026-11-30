@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { booksApi, listsApi, statsApi, scrapeApi, authApi } from './client';
+import { booksApi, listsApi, statsApi, scrapeApi } from './client';
 import type { BookCreate, BookUpdate, BookFilters, ReadingListCreate } from './client';
 import toast from 'react-hot-toast';
 
@@ -94,7 +94,7 @@ export const useScrapeArchive = () => {
   return useMutation({
     mutationFn: (url: string) => scrapeApi.archive(url),
     onError: (error: any) => {
-      toast.error(error.response?.data?.detail || 'Failed to scrape Archive link');
+      toast.error(error?.message || 'Failed to import from Archive');
     },
   });
 };
@@ -102,59 +102,11 @@ export const useScrapeArchive = () => {
 export const useGenerateCover = () => {
   return useMutation({
     mutationFn: (prompt: string) => scrapeApi.generateCover(prompt),
-    onError: (error: any) => {
-      toast.error(error.response?.data?.detail || 'Failed to generate cover');
-    },
   });
 };
 
-export const useLogin = () => {
-  return useMutation({
-    mutationFn: (data: URLSearchParams) => authApi.login(data),
-    onError: (error: any) => {
-      toast.error(error.response?.data?.detail || 'Failed to login');
-    },
-  });
-};
-
-export const useRegister = () => {
-  return useMutation({
-    mutationFn: (data: Record<string, any>) => authApi.register(data),
-    onError: (error: any) => {
-      toast.error(error.response?.data?.detail || 'Failed to register');
-    },
-  });
-};
-
-export const useVerifyEmail = () => {
-  return useMutation({
-    mutationFn: (token: string) => authApi.verifyEmail(token),
-    onError: (error: any) => {
-      toast.error(error.response?.data?.detail || 'Verification failed');
-    },
-    onSuccess: () => {
-      toast.success('Email verified successfully!');
-    }
-  });
-};
-
-export const useMe = () => {
-  return useQuery({
-    queryKey: ['me'],
-    queryFn: authApi.getMe,
-  });
-};
-
-export const useUpdateMe = () => {
+// Local data changed wholesale (backup import / clear) – refetch everything.
+export const useInvalidateAll = () => {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (data: Parameters<typeof authApi.updateMe>[0]) => authApi.updateMe(data),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['me'] });
-      toast.success('Profile updated!');
-    },
-    onError: (error: any) => {
-      toast.error(error.response?.data?.detail || 'Failed to update profile');
-    },
-  });
+  return () => qc.invalidateQueries();
 };

@@ -43,7 +43,7 @@ def test_scrape_archive_work_success(mock_create_scraper):
     mock_scraper.get.return_value = mock_response
     mock_create_scraper.return_value = mock_scraper
 
-    url = "https://archiveofourown.org/works/12345"
+    url = "https://archive.example.org/works/12345"
     data = scrape_archive_work(url)
 
     assert "view_adult=true" in mock_scraper.get.call_args[0][0]
@@ -66,7 +66,7 @@ def test_scrape_archive_work_adult_warning_failure(mock_create_scraper):
     # The code automatically appends view_adult=true, so the check `view_adult=true not in url` is hard to trigger unless mocked differently
     # Let's just ensure it adds the parameter
     
-    url = "https://archiveofourown.org/works/12345"
+    url = "https://archive.example.org/works/12345"
     try:
         scrape_archive_work(url)
     except Exception as e:
