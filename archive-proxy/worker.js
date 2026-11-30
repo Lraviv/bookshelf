@@ -23,18 +23,43 @@ export default {
       return new Response('Host not allowed', { status: 403, headers: cors });
     }
 
-    const res = await fetch(url.toString(), {
+    // Pages that loaded fine are kept for an hour, so re-checking the same fic doesn't hit the site again.
+    const cache = caches.default;
+    const key = new Request(url.toString());
+    const hit = await cache.match(key);
+    if (hit) return withCors(hit, cors);
+
+    const load = () => fetch(url.toString(), {
       redirect: 'follow',
       headers: {
         'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
         'Accept': 'text/html,application/xhtml+xml',
         'Accept-Language': 'en-US,en;q=0.9',
       },
-      cf: { cacheTtl: 300, cacheEverything: true },
     });
-    return new Response(res.body, {
+
+    // The site answers "429 Retry later" when it's getting too many requests – wait a bit and try again.
+    let res = await load();
+    for (const wait of [2000, 5000]) {
+      if (res.status !== 429) break;
+      await new Promise(r => setTimeout(r, wait));
+      res = await load();
+    }
+
+    const out = new Response(res.body, {
       status: res.status,
-      headers: { ...cors, 'Content-Type': res.headers.get('Content-Type') ?? 'text/html; charset=utf-8' },
+      headers: {
+        'Content-Type': res.headers.get('Content-Type') ?? 'text/html; charset=utf-8',
+        'Cache-Control': res.ok ? 'public, max-age=3600' : 'no-store',
+      },
     });
+    if (res.ok) await cache.put(key, out.clone());
+    return withCors(out, cors);
   },
 };
+
+function withCors(res, cors) {
+  const r = new Response(res.body, res);
+  for (const [k, v] of Object.entries(cors)) r.headers.set(k, v);
+  return r;
+}
