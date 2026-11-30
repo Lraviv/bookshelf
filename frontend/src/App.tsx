@@ -12,7 +12,14 @@ declare module '@tanstack/react-router' {
 }
 
 // Data is local, so there's nothing to "go stale" behind our back.
+import { noteChange } from './backup';
+
 const qc = new QueryClient({ defaultOptions: { queries: { retry: 0, staleTime: Infinity, networkMode: 'always' }, mutations: { networkMode: 'always' } } });
+
+// Every successful change (add/edit/delete/+1/lists/characters…) counts towards the backup reminder
+qc.getMutationCache().subscribe(e => {
+  if (e.type === 'updated' && e.action.type === 'success') noteChange();
+});
 
 export default function App() {
   return (

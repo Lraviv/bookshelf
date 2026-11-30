@@ -1,10 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Sun, Moon, Smartphone, Palette, Settings, Download, Upload, FilePlus, Trash2, HardDrive, ShieldCheck, ShieldAlert, Link2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { exportBackup, importBackup, mergeBooks, clearAll, getSetting, setSetting, requestPersistentStorage } from '../api/db';
+import { importBackup, mergeBooks, clearAll, getSetting, setSetting, requestPersistentStorage } from '../api/db';
 import { useInvalidateAll } from '../api/hooks';
 import { getThemePref, setThemePref, type ThemePref } from '../theme';
+import { runBackup, markBackedUp, noteChange, getBackupState, subscribeBackup, setBackupReminders, timeAgo, REMIND_AFTER_CHANGES, REMIND_AFTER_DAYS } from '../backup';
 import { archiveEnabled } from '../api/archive';
 
 const card: React.CSSProperties = {
@@ -30,6 +31,8 @@ const SettingsPage = () => {
   const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null);
   const [proxy, setProxy] = useState('');
   const [theme, setTheme] = useState<ThemePref>(getThemePref);
+  useSyncExternalStore(subscribeBackup, () => localStorage.getItem('bookshelf_backup_state') ?? '');
+  const backup = getBackupState();
 
   const refreshStorage = async () => {
     setPersisted((await navigator.storage?.persisted?.()) ?? null);
@@ -44,30 +47,7 @@ const SettingsPage = () => {
     void getSetting<string>('archive_proxy', '').then(setProxy);
   }, []);
 
-  const handleExport = async () => {
-    const data = await exportBackup();
-    const json = JSON.stringify(data, null, 2);
-    const name = `bookshelf-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    const file = new File([json], name, { type: 'application/json' });
-
-    // On phones, the share sheet lets you send it straight to Drive / Files / WhatsApp.
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: 'Bookshelf backup' });
-        await setSetting('last_backup', data.exported_at);
-        return;
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return;
-      }
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(file);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    await setSetting('last_backup', data.exported_at);
-    toast.success(`Exported ${data.books.length} books`);
-  };
+  const handleExport = () => runBackup();
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -77,6 +57,7 @@ const SettingsPage = () => {
       const parsed = JSON.parse(await f.text());
       if (!confirm(`Replace everything on this device with the ${parsed.books?.length ?? 0} books in this backup?`)) return;
       const res = await importBackup(parsed);
+      markBackedUp(); // what's on the device now matches a backup file
       await invalidateAll();
       toast.success(`Restored ${res.books} books and ${res.lists} lists`);
     } catch (err) {
@@ -90,6 +71,7 @@ const SettingsPage = () => {
     if (!f) return;
     try {
       const res = await mergeBooks(JSON.parse(await f.text()));
+      if (res.added) noteChange(res.added);
       await invalidateAll();
       const extra = [res.skipped && `${res.skipped} skipped as duplicates or missing a title`, res.listsCreated && `${res.listsCreated} new lists`, res.charactersCreated && `${res.charactersCreated} new characters`].filter(Boolean).join(', ');
       toast.success(`Added ${res.added} books${extra ? ` (${extra})` : ''}`);
@@ -154,6 +136,15 @@ const SettingsPage = () => {
         <div style={row}>
           <button className="btn-ghost" style={btn} onClick={() => addRef.current?.click()}><FilePlus size={16} /> Add books from file</button>
           <input ref={addRef} type="file" accept="application/json,.json" hidden onChange={handleAddFromFile} />
+        </div>
+        <div className="backup-status">
+          <span>Last backup: <b>{timeAgo(backup.lastBackup)}</b>{backup.changes > 0 && <> · {backup.changes} change{backup.changes !== 1 ? 's' : ''} since</>}</span>
+          <label className="switch">
+            <input type="checkbox" checked={backup.enabled} onChange={e => setBackupReminders(e.target.checked)} />
+            <span className="switch-ui" aria-hidden />
+            Remind me to back up
+          </label>
+          <small>A reminder appears after {REMIND_AFTER_CHANGES} changes, or {REMIND_AFTER_DAYS} days with unsaved changes. "Later" hides it for 3 days.</small>
         </div>
         <p style={hint}><b>Restore</b> replaces everything. <b>Add books</b> keeps your library and only adds books you don't have yet.</p>
         <div style={{ ...hint, display: 'flex', alignItems: 'center', gap: '.4rem' }}>
