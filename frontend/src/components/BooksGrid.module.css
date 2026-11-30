@@ -240,3 +240,6 @@
     display: none;
   }
 }
+
+.listRowMainWrap { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.listRowMainWrap > :first-child { flex: 1; min-width: 0; }

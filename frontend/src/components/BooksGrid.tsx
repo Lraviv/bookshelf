@@ -7,7 +7,7 @@ import { BookFormModal } from './BookFormModal';
 import type { Book, BookFilters } from '../api/client';
 import styles from './BooksGrid.module.css';
 
-export type View = { type: 'all' | 'favourites' | 'reading' | 'want' | 'stats' } | { type: 'list'; id: number };
+export type View = { type: 'all' | 'favourites' | 'reading' | 'want' | 'stats' } | { type: 'list'; id: number } | { type: 'character'; id: number; name?: string };
 
 interface Props {
   view: View;
@@ -32,6 +32,7 @@ export function BooksGrid({ view }: Props) {
       : view.type === 'want' ? 'want_to_read'
         : undefined,
     list_id: view.type === 'list' ? view.id : undefined,
+    character_id: view.type === 'character' ? view.id : undefined,
     tag: filterTag || undefined,
   };
 
@@ -48,7 +49,8 @@ export function BooksGrid({ view }: Props) {
       : view.type === 'favourites' ? 'Favourites'
         : view.type === 'reading' ? 'Currently Reading'
           : view.type === 'want' ? 'Want to Read'
-            : listName ?? 'List';
+            : view.type === 'character' ? `Books with ${view.name ?? 'this character'}`
+              : listName ?? 'List';
 
   return (
     <div className={styles.container}>
@@ -137,7 +139,7 @@ export function BooksGrid({ view }: Props) {
 
       {/* Modal */}
       {editBook !== undefined && (
-        <BookFormModal book={editBook} initialArchiveUrl={sharedUrl} onClose={() => { setEditBook(undefined); setSharedUrl(null); clearPendingShare(); }} />
+        <BookFormModal book={editBook} initialArchiveUrl={sharedUrl} presetCharacterIds={view.type === 'character' ? [view.id] : undefined} onClose={() => { setEditBook(undefined); setSharedUrl(null); clearPendingShare(); }} />
       )}
     </div>
   );
@@ -145,12 +147,14 @@ export function BooksGrid({ view }: Props) {
 
 // ── Compact list row ──────────────────────────────────────────────────────────
 import { Heart, ExternalLink, Pencil, Trash2 } from 'lucide-react';
-import { useToggleFavourite, useDeleteBook } from '../api/hooks';
+import { useToggleFavourite, useDeleteBook, useCharacterMap, charactersOf } from '../api/hooks';
+import { CharacterStack } from './CharacterAvatar';
 import { StarRating } from './StarRating';
 
 function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }) {
   const toggle = useToggleFavourite();
   const del = useDeleteBook();
+  const characters = charactersOf(book.character_ids, useCharacterMap());
   const STATUS_COLOR: Record<string, string> = {
     read: 'var(--green)', reading: 'var(--accent)', want_to_read: 'var(--blue)',
   };
@@ -158,9 +162,12 @@ function BookListRow({ book, onEdit }: { book: Book; onEdit: (b: Book) => void }
   return (
     <div className={styles.listRow}>
       <div className={styles.listRowDot} style={{ background: STATUS_COLOR[book.status] }} />
-      <div className={styles.listRowMain}>
-        <span className={styles.listRowTitle}>{book.title}</span>
-        <span className={styles.listRowAuthor}>{book.author}</span>
+      <div className={styles.listRowMainWrap}>
+        <div className={styles.listRowMain}>
+          <span className={styles.listRowTitle}>{book.title}</span>
+          <span className={styles.listRowAuthor}>{book.author}</span>
+        </div>
+        <CharacterStack characters={characters} size={24} />
       </div>
       <span className={styles.listRowSource}>{book.source_site}</span>
       {book.rating != null && <StarRating value={book.rating} readOnly size={13} />}

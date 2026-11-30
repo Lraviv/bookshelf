@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, Clock, Bookmark, BarChart2, Plus, Trash2, Heart, List as ListIcon, X, Settings, ChevronLeft, ChevronRight } from 'lucide-react';
+import { BookOpen, Clock, Bookmark, BarChart2, Plus, Trash2, Heart, List as ListIcon, X, Settings, ChevronLeft, ChevronRight, Users } from 'lucide-react';
 import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import { useLists, useCreateList, useDeleteList } from '../api/hooks';
 import styles from './Sidebar.module.css';
@@ -73,6 +73,7 @@ export function Sidebar({ isOpenMobile, onCloseMobile }: Props) {
           {navItem('/books/reading', <Clock size={16} />, 'Reading')}
           {navItem('/books/want', <Bookmark size={16} />, 'Want to read')}
           {navItem('/books/favourites', <Heart size={16} />, 'Favourites')}
+          {navItem('/characters', <Users size={16} />, 'Characters')}
         </nav>
 
         <div className={styles.listsSection} style={{ width: '100%' }}>

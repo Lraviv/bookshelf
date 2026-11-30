@@ -1,5 +1,5 @@
-import { getDB, getSetting, type StoredBook, type StoredList } from './db';
-import { fetchArchiveWork } from './archive';
+import { getDB, getSetting, type StoredBook, type StoredList, type StoredCharacter, type MediaType } from './db';
+import { fetchArchiveWork, type ArchiveWork } from './archive';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -22,6 +22,7 @@ export interface BookCreate {
   notes?: string;
   page_count?: number;
   language?: string;
+  character_ids?: number[];
 }
 
 export type BookUpdate = Partial<BookCreate>;
@@ -46,6 +47,7 @@ export interface Stats {
   avg_rating: number | null;
   top_sources: { source: string; count: number }[];
   top_tags: { tag: string; count: number }[];
+  top_characters: { id: number; name: string; photo: string | null; count: number }[];
   books_by_month: { month: string; count: number }[];
 }
 
@@ -63,6 +65,7 @@ export interface BookFilters {
   tag?: string;
   source?: string;
   list_id?: number;
+  character_id?: number;
   sort_by?: 'date_added' | 'date_read' | 'title' | 'author' | 'rating';
   sort_dir?: 'asc' | 'desc';
   skip?: number;
@@ -78,6 +81,7 @@ function applyFields(target: Partial<StoredBook>, data: BookUpdate) {
   for (const k of keys) {
     const v = data[k];
     if (k === 'tags') target.tags = (v as string[]) ?? [];
+    else if (k === 'character_ids') target.character_ids = [...new Set((v as number[]) ?? [])];
     else if (k === 'is_favourite') target.is_favourite = !!v;
     else if (k === 'status') target.status = v as BookStatus;
     else if (k === 'title' || k === 'author' || k === 'source_site') target[k] = (v as string) ?? '';
@@ -98,7 +102,9 @@ export const booksApi = {
     const db = await getDB();
     let items = filters.list_id != null
       ? await db.getAllFromIndex('books', 'by_list', filters.list_id)
-      : await db.getAll('books');
+      : filters.character_id != null
+        ? await db.getAllFromIndex('books', 'by_character', filters.character_id)
+        : await db.getAll('books');
 
     if (filters.search) {
       const q = filters.search.toLowerCase();
@@ -140,12 +146,12 @@ export const booksApi = {
 
   async create(data: BookCreate): Promise<Book> {
     const db = await getDB();
-    const rec: Partial<StoredBook> = { date_added: new Date().toISOString(), list_ids: [] };
+    const rec: Partial<StoredBook> = { date_added: new Date().toISOString(), list_ids: [], character_ids: [] };
     applyFields(rec, data);
     const full: Omit<StoredBook, 'id'> = {
       title: '', author: '', source_site: '', source_url: null, rating: null, description: null,
       cover_url: null, tags: [], is_favourite: false, status: 'read', date_read: null,
-      date_added: rec.date_added!, notes: null, page_count: null, language: null, list_ids: [],
+      date_added: rec.date_added!, notes: null, page_count: null, language: null, list_ids: [], character_ids: [],
       ...rec,
     };
     const id = await db.add('books', full as StoredBook);
@@ -262,8 +268,93 @@ export const statsApi = {
       avg_rating: rated.length ? Math.round((rated.reduce((a, b) => a + b, 0) / rated.length) * 100) / 100 : null,
       top_sources: tally(all.map(b => b.source_site)).slice(0, 5).map(([source, count]) => ({ source, count })),
       top_tags: tally(all.flatMap(b => b.tags)).slice(0, 10).map(([tag, count]) => ({ tag, count })),
+      top_characters: await (async () => {
+        const chars = new Map((await db.getAll('characters')).map(c => [c.id, c]));
+        const counts = new Map<number, number>();
+        for (const b of all) for (const id of b.character_ids ?? []) counts.set(id, (counts.get(id) ?? 0) + 1);
+        return [...counts.entries()]
+          .filter(([id]) => chars.has(id))
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 8)
+          .map(([id, count]) => ({ id, name: chars.get(id)!.name, photo: chars.get(id)!.photo, count }));
+      })(),
       books_by_month: months.map(([month, count]) => ({ month, count })),
     };
+  },
+};
+
+// ─── Characters ──────────────────────────────────────────────────────────────
+
+export type { MediaType };
+
+export interface Character extends StoredCharacter {
+  book_count: number;
+}
+
+export interface CharacterCreate {
+  name: string;
+  photo?: string | null;
+  fandom?: string | null;
+  media_type?: MediaType | null;
+  notes?: string | null;
+}
+
+export const MEDIA_TYPES: { value: MediaType; label: string; emoji: string }[] = [
+  { value: 'book', label: 'Book', emoji: '📖' },
+  { value: 'tv', label: 'TV', emoji: '📺' },
+  { value: 'movie', label: 'Movie', emoji: '🎬' },
+  { value: 'anime', label: 'Anime', emoji: '🌸' },
+  { value: 'game', label: 'Game', emoji: '🎮' },
+  { value: 'other', label: 'Other', emoji: '✨' },
+];
+
+const clean = (v: string | null | undefined) => (v && v.trim() ? v.trim() : null);
+
+export const charactersApi = {
+  async getAll(): Promise<Character[]> {
+    const db = await getDB();
+    const chars = await db.getAll('characters');
+    const withCounts = await Promise.all(chars.map(async c => ({
+      ...c, book_count: await db.countFromIndex('books', 'by_character', c.id),
+    })));
+    return withCounts.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+  },
+
+  async create(data: CharacterCreate): Promise<Character> {
+    const db = await getDB();
+    const name = data.name.trim();
+    if (!name) throw new Error('Name is required');
+    const rec = {
+      name, photo: data.photo ?? null, fandom: clean(data.fandom), media_type: data.media_type ?? null,
+      notes: clean(data.notes), created_at: new Date().toISOString(),
+    };
+    const id = await db.add('characters', rec as StoredCharacter);
+    return { ...rec, id, book_count: 0 };
+  },
+
+  async update(id: number, data: Partial<CharacterCreate>): Promise<Character> {
+    const db = await getDB();
+    const c = await db.get('characters', id);
+    if (!c) throw new Error('Character not found');
+    if (data.name !== undefined) c.name = data.name.trim() || c.name;
+    if (data.photo !== undefined) c.photo = data.photo;
+    if (data.fandom !== undefined) c.fandom = clean(data.fandom);
+    if (data.media_type !== undefined) c.media_type = data.media_type;
+    if (data.notes !== undefined) c.notes = clean(data.notes);
+    await db.put('characters', c);
+    return { ...c, book_count: await db.countFromIndex('books', 'by_character', id) };
+  },
+
+  async delete(id: number) {
+    const db = await getDB();
+    const tx = db.transaction(['books', 'characters'], 'readwrite');
+    const books = await tx.objectStore('books').index('by_character').getAll(id);
+    for (const b of books) {
+      b.character_ids = b.character_ids.filter(x => x !== id);
+      await tx.objectStore('books').put(b);
+    }
+    await tx.objectStore('characters').delete(id);
+    await tx.done;
   },
 };
 
@@ -288,8 +379,28 @@ export async function toCompactDataUrl(src: Blob | string, maxW = 600, maxH = 80
   }
 }
 
+/** Center-crop to a square and downscale – for round character photos. */
+export async function toSquareDataUrl(src: Blob, size = 320): Promise<string> {
+  const url = URL.createObjectURL(src);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = Math.min(size, side);
+    canvas.getContext('2d')!.drawImage(
+      img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side,
+      0, 0, canvas.width, canvas.height,
+    );
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export const scrapeApi = {
-  archive: async (url: string): Promise<Partial<BookCreate>> =>
+  archive: async (url: string): Promise<ArchiveWork> =>
     fetchArchiveWork(url, await getSetting<string>('archive_proxy', '')),
 
   /** Generate a cover with Pollinations directly from the browser and keep a local copy. */

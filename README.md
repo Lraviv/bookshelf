@@ -7,6 +7,7 @@ A mobile-first PWA to track, rate and organise your reading. **All data is store
 
 - **Personal library**: add, edit, rate, tag and favourite books; filter, search and sort.
 - **Reading lists** with colour coding.
+- **Characters**: a page of round character photos grouped by where they're from (book, TV, movie…); tag books with characters and see them on the cards. Importing a fic suggests the characters tagged in it.
 - **Stats**: totals, average rating, books over time, top sources and tags.
 - **Archive import**: paste a work link (or on Android, *Share → Bookshelf* from the browser) and the details fill in.
 - **Covers**: paste a URL, pick a photo from your gallery, or generate one with Pollinations AI. Covers are saved on the device.

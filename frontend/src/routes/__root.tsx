@@ -1,6 +1,6 @@
 import { createRootRoute, Outlet, Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Menu, BarChart2, List as ListIcon, Clock, Bookmark, Heart } from 'lucide-react';
+import { Menu, BarChart2, List as ListIcon, Clock, Bookmark, Users } from 'lucide-react';
 import { Sidebar } from '../components/Sidebar';
 import { UpdatePrompt } from '../components/UpdatePrompt';
 
@@ -9,7 +9,7 @@ const TABS = [
   { to: '/books/all', icon: ListIcon, label: 'All' },
   { to: '/books/reading', icon: Clock, label: 'Reading' },
   { to: '/books/want', icon: Bookmark, label: 'Want' },
-  { to: '/books/favourites', icon: Heart, label: 'Faves' },
+  { to: '/characters', icon: Users, label: 'Characters' },
 ] as const;
 
 const RootComponent = () => {
@@ -35,7 +35,7 @@ const RootComponent = () => {
 
       <nav className="bottom-nav" aria-label="Main">
         {TABS.map(({ to, icon: Icon, label }) => (
-          <Link key={to} to={to} activeOptions={{ exact: true }} activeProps={{ className: 'active' }}>
+          <Link key={to} to={to} activeOptions={{ exact: to !== '/characters' }} activeProps={{ className: 'active' }}>
             <Icon size={20} />
             <span>{label}</span>
           </Link>

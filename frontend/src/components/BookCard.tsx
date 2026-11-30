@@ -1,6 +1,7 @@
 import { Heart, ExternalLink, Trash2, Pencil, BookOpen } from 'lucide-react';
 import type { Book } from '../api/client';
-import { useToggleFavourite, useDeleteBook } from '../api/hooks';
+import { useToggleFavourite, useDeleteBook, useCharacterMap, charactersOf } from '../api/hooks';
+import { CharacterStack } from './CharacterAvatar';
 import { StarRating } from './StarRating';
 import styles from './BookCard.module.css';
 
@@ -20,6 +21,7 @@ export function BookCard({ book, onEdit }: Props) {
   const del = useDeleteBook();
 
   const status = STATUS_LABEL[book.status];
+  const characters = charactersOf(book.character_ids, useCharacterMap());
 
   return (
     <div className={styles.card}>
@@ -43,6 +45,7 @@ export function BookCard({ book, onEdit }: Props) {
             color={book.is_favourite ? 'var(--red)' : 'var(--text-3)'}
           />
         </button>
+        {characters.length > 0 && <CharacterStack characters={characters} size={34} className={styles.characters} />}
       </div>
 
       {/* Body */}

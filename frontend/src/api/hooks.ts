@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { booksApi, listsApi, statsApi, scrapeApi } from './client';
-import type { BookCreate, BookUpdate, BookFilters, ReadingListCreate } from './client';
+import { useMemo } from 'react';
+import { booksApi, listsApi, statsApi, scrapeApi, charactersApi } from './client';
+import type { BookCreate, BookUpdate, BookFilters, ReadingListCreate, CharacterCreate } from './client';
 import toast from 'react-hot-toast';
 
 export const useBooks = (filters: BookFilters = {}) =>
@@ -110,3 +111,49 @@ export const useInvalidateAll = () => {
   const qc = useQueryClient();
   return () => qc.invalidateQueries();
 };
+
+// ─── Characters ──────────────────────────────────────────────────────────────
+
+export const useCharacters = () =>
+  useQuery({ queryKey: ['characters'], queryFn: charactersApi.getAll });
+
+const invalidateCharacterData = (qc: ReturnType<typeof useQueryClient>) => {
+  qc.invalidateQueries({ queryKey: ['characters'] });
+  qc.invalidateQueries({ queryKey: ['books'] });
+  qc.invalidateQueries({ queryKey: ['stats'] });
+};
+
+export const useCreateCharacter = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CharacterCreate) => charactersApi.create(data),
+    onSuccess: () => invalidateCharacterData(qc),
+    onError: (e: Error) => toast.error(e.message || 'Failed to add character'),
+  });
+};
+
+export const useUpdateCharacter = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }: { id: number; data: Partial<CharacterCreate> }) => charactersApi.update(id, data),
+    onSuccess: () => invalidateCharacterData(qc),
+    onError: (e: Error) => toast.error(e.message || 'Failed to update character'),
+  });
+};
+
+export const useDeleteCharacter = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => charactersApi.delete(id),
+    onSuccess: () => { invalidateCharacterData(qc); toast.success('Character removed'); },
+  });
+};
+
+/** id → character, for rendering avatars on books. */
+export const useCharacterMap = () => {
+  const { data } = useCharacters();
+  return useMemo(() => new Map((data ?? []).map(c => [c.id, c])), [data]);
+};
+
+export const charactersOf = <T,>(ids: number[] | undefined, map: Map<number, T>) =>
+  (ids ?? []).map(id => map.get(id)).filter((c): c is T => !!c);

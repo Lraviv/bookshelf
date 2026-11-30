@@ -1,4 +1,6 @@
 import { useStats } from '../api/hooks';
+import { Link } from '@tanstack/react-router';
+import { CharacterAvatar } from './CharacterAvatar';
 import { BookOpen, Heart, Star, Clock, Bookmark } from 'lucide-react';
 import styles from './StatsPage.module.css';
 
@@ -74,6 +76,27 @@ export function StatsPage() {
           }
         </div>
       </div>
+
+      {/* Top characters */}
+      {stats.top_characters.length > 0 && (
+        <div className={styles.card}>
+          <h3 className={styles.cardTitle}>Top characters</h3>
+          <div style={{ display: 'flex', gap: '1rem', overflowX: 'auto', paddingBottom: '.25rem' }}>
+            {stats.top_characters.map(c => (
+              <Link
+                key={c.id}
+                to="/characters/$characterId"
+                params={{ characterId: String(c.id) }}
+                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '.3rem', minWidth: 72, textDecoration: 'none', color: 'inherit' }}
+              >
+                <CharacterAvatar name={c.name} photo={c.photo} size={60} />
+                <span style={{ fontSize: '.78rem', fontWeight: 600, textAlign: 'center', lineHeight: 1.2 }}>{c.name}</span>
+                <span style={{ fontSize: '.72rem', color: 'var(--text-3)' }}>{c.count} book{c.count !== 1 ? 's' : ''}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Top tags */}
       <div className={styles.card}>

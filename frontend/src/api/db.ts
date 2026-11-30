@@ -21,6 +21,19 @@ export interface StoredBook {
   page_count: number | null;
   language: string | null;
   list_ids: number[];
+  character_ids: number[];
+}
+
+export type MediaType = 'book' | 'tv' | 'movie' | 'anime' | 'game' | 'other';
+
+export interface StoredCharacter {
+  id: number;
+  name: string;
+  photo: string | null;      // compact square data URL
+  fandom: string | null;     // where they're from, e.g. "Harry Potter"
+  media_type: MediaType | null;
+  notes: string | null;
+  created_at: string;
 }
 
 export interface StoredList {
@@ -33,8 +46,9 @@ export interface StoredList {
 }
 
 interface BookshelfDB extends DBSchema {
-  books: { key: number; value: StoredBook; indexes: { by_list: number } };
+  books: { key: number; value: StoredBook; indexes: { by_list: number; by_character: number } };
   lists: { key: number; value: StoredList };
+  characters: { key: number; value: StoredCharacter };
   settings: { key: string; value: unknown };
 }
 
@@ -42,12 +56,24 @@ let dbPromise: Promise<IDBPDatabase<BookshelfDB>> | null = null;
 
 export function getDB() {
   if (!dbPromise) {
-    dbPromise = openDB<BookshelfDB>('bookshelf', 1, {
-      upgrade(db) {
-        const books = db.createObjectStore('books', { keyPath: 'id', autoIncrement: true });
-        books.createIndex('by_list', 'list_ids', { multiEntry: true });
-        db.createObjectStore('lists', { keyPath: 'id', autoIncrement: true });
-        db.createObjectStore('settings');
+    dbPromise = openDB<BookshelfDB>('bookshelf', 2, {
+      async upgrade(db, oldVersion, _newVersion, tx) {
+        if (oldVersion < 1) {
+          const books = db.createObjectStore('books', { keyPath: 'id', autoIncrement: true });
+          books.createIndex('by_list', 'list_ids', { multiEntry: true });
+          db.createObjectStore('lists', { keyPath: 'id', autoIncrement: true });
+          db.createObjectStore('settings');
+        }
+        if (oldVersion < 2) {
+          db.createObjectStore('characters', { keyPath: 'id', autoIncrement: true });
+          const books = tx.objectStore('books');
+          books.createIndex('by_character', 'character_ids', { multiEntry: true });
+          let cur = await books.openCursor();
+          while (cur) {
+            if (!Array.isArray(cur.value.character_ids)) await cur.update({ ...cur.value, character_ids: [] });
+            cur = await cur.continue();
+          }
+        }
       },
     });
   }
@@ -79,20 +105,22 @@ export async function requestPersistentStorage(): Promise<boolean> {
 
 export interface Backup {
   app: 'bookshelf';
-  version: 1;
+  version: 1 | 2;
   exported_at: string;
   books: StoredBook[];
   lists: StoredList[];
+  characters?: StoredCharacter[];
 }
 
 export async function exportBackup(): Promise<Backup> {
   const db = await getDB();
   return {
     app: 'bookshelf',
-    version: 1,
+    version: 2,
     exported_at: new Date().toISOString(),
     books: await db.getAll('books'),
     lists: await db.getAll('lists'),
+    characters: await db.getAll('characters'),
   };
 }
 
@@ -103,12 +131,16 @@ export async function importBackup(raw: unknown): Promise<{ books: number; lists
     throw new Error('This file is not a Bookshelf backup');
   }
   const db = await getDB();
-  const tx = db.transaction(['books', 'lists'], 'readwrite');
+  const tx = db.transaction(['books', 'lists', 'characters'], 'readwrite');
   await tx.objectStore('books').clear();
   await tx.objectStore('lists').clear();
+  await tx.objectStore('characters').clear();
   for (const l of b.lists) await tx.objectStore('lists').put(l);
+  for (const c of b.characters ?? []) await tx.objectStore('characters').put(c);
   for (const book of b.books) {
-    await tx.objectStore('books').put({ ...book, tags: book.tags ?? [], list_ids: book.list_ids ?? [] });
+    await tx.objectStore('books').put({
+      ...book, tags: book.tags ?? [], list_ids: book.list_ids ?? [], character_ids: book.character_ids ?? [],
+    });
   }
   await tx.done;
   return { books: b.books.length, lists: b.lists.length };
@@ -118,15 +150,15 @@ export async function importBackup(raw: unknown): Promise<{ books: number; lists
 //
 // Accepts either a full backup or a lighter "books file":
 //   { "app": "bookshelf", "books": [ { "title": "...", "author": "...", "lists": ["Cozy"], ... } ] }
-// Only `title` is required. `lists` (names) are created if missing.
+// Only `title` is required. `lists` and `characters` (names) are created if missing.
 // Books already in the library (same link, or same title + author) are skipped.
 
-type IncomingBook = Partial<StoredBook> & { title?: string; lists?: string[] };
+type IncomingBook = Partial<StoredBook> & { title?: string; lists?: string[]; characters?: string[] };
 
 const norm = (s: string | null | undefined) => (s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 const LIST_COLORS = ['#d1bfe3', '#b4d3b2', '#b3cde3', '#f4b3b3', '#fce4b4'];
 
-export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped: number; listsCreated: number }> {
+export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped: number; listsCreated: number; charactersCreated: number }> {
   const data = raw as { app?: string; books?: IncomingBook[] } | IncomingBook[];
   const incoming = Array.isArray(data) ? data : data?.books;
   if (!Array.isArray(incoming) || (!Array.isArray(data) && data.app !== 'bookshelf')) {
@@ -134,9 +166,10 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
   }
 
   const db = await getDB();
-  const tx = db.transaction(['books', 'lists'], 'readwrite');
+  const tx = db.transaction(['books', 'lists', 'characters'], 'readwrite');
   const booksStore = tx.objectStore('books');
   const listsStore = tx.objectStore('lists');
+  const charStore = tx.objectStore('characters');
 
   const existing = await booksStore.getAll();
   const seen = new Set<string>();
@@ -162,6 +195,22 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
     return id;
   };
 
+  const charByName = new Map((await charStore.getAll()).map(c => [norm(c.name), c.id]));
+  let charactersCreated = 0;
+  const characterId = async (name: string) => {
+    const key = norm(name);
+    let id = charByName.get(key);
+    if (id == null) {
+      id = await charStore.add({
+        name: name.trim(), photo: null, fandom: null, media_type: null, notes: null,
+        created_at: new Date().toISOString(),
+      } as StoredCharacter);
+      charByName.set(key, id);
+      charactersCreated++;
+    }
+    return id;
+  };
+
   let added = 0, skipped = 0;
   for (const b of incoming) {
     if (!b?.title?.trim()) { skipped++; continue; }
@@ -172,6 +221,8 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
 
     const list_ids: number[] = [];
     for (const name of b.lists ?? []) if (name?.trim()) list_ids.push(await listId(name));
+    const character_ids: number[] = [];
+    for (const name of b.characters ?? []) if (name?.trim()) character_ids.push(await characterId(name));
 
     const status = b.status === 'reading' || b.status === 'want_to_read' ? b.status : 'read';
     await booksStore.add({
@@ -191,17 +242,19 @@ export async function mergeBooks(raw: unknown): Promise<{ added: number; skipped
       page_count: typeof b.page_count === 'number' ? b.page_count : null,
       language: b.language ?? null,
       list_ids,
+      character_ids,
     } as StoredBook);
     added++;
   }
   await tx.done;
-  return { added, skipped, listsCreated };
+  return { added, skipped, listsCreated, charactersCreated };
 }
 
 export async function clearAll() {
   const db = await getDB();
-  const tx = db.transaction(['books', 'lists'], 'readwrite');
+  const tx = db.transaction(['books', 'lists', 'characters'], 'readwrite');
   await tx.objectStore('books').clear();
   await tx.objectStore('lists').clear();
+  await tx.objectStore('characters').clear();
   await tx.done;
 }
